@@ -37,7 +37,7 @@ To use the place where a photo was taken on iPhone, tap **Options** in the photo
 ## Good to know
 
 - Work in progress lives only inside the app on that device. Deleting the app deletes it, so save finished videos and pictures to Photos.
-- **Updates**: open Keepsake while online, wait about a minute, close it fully and open it again. The version is in Settings, About Keepsake. Work in progress stays.
+- **Updates**: open Keepsake while online. It shows how far the download is, then asks to update now or later. **Update now** restarts the app and returns to the same film or picture. **Later** keeps working, and the new version starts the next time the app is opened. Settings shows the version and has **Check for updates**. Work in progress stays.
 - A new web address counts as a new, empty app.
 
 ## Building
