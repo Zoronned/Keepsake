@@ -1,0 +1,81 @@
+import { placed, clamp, duration, warp, srcAt, type Project, type Asset, type PipItem } from '../model';
+import { readPcm, RATE } from './pcm';
+
+/** Changes speed without changing pitch (overlap-add with a best-match search). Whole clips are cached. */
+const stretched = new Map<string, Promise<Float32Array>>();
+async function stretch(asset: string, from: number, dur: number, speed: number, ramp?: string, map?: (t: number) => number): Promise<Float32Array> {
+  const span = map ? map(dur) : dur * speed, N = Math.ceil(dur * RATE), WIN = 1440, HOP = 720, SEEK = 360; const src = await readPcm(asset, Math.round(from * RATE) - SEEK, Math.ceil(span * RATE) + WIN * 2 + SEEK * 2); const out = new Float32Array((N + WIN) * 2); const S = src.length / 2;
+  const win = new Float32Array(WIN); for (let i = 0; i < WIN; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / WIN); let prev = SEEK, t0 = performance.now();
+  for (let k = 0, o = 0; o < N; k++, o += HOP) {
+    const want = Math.round(map ? map(o / RATE) * RATE : ramp ? warp(ramp, o / N) * N * speed : o * speed) + SEEK; let best = want;
+    if (k) { let bs = -Infinity; const tgt = prev + HOP; for (let d = -SEEK; d <= SEEK; d += 6) { const c = want + d; if (c < 0 || c + HOP >= S) continue; let s = 0, e = 1e-6; for (let i = 0; i < HOP; i += 6) { const a = src[(tgt + i) * 2] || 0, b = src[(c + i) * 2]; s += a * b; e += b * b; } s /= Math.sqrt(e); if (s > bs) { bs = s; best = c; } } }
+    for (let i = 0; i < WIN; i++) { const a = (best + i) * 2; if (a + 1 >= src.length) break; out[(o + i) * 2] += src[a] * win[i]; out[(o + i) * 2 + 1] += src[a + 1] * win[i]; } prev = best;
+    if (k % 60 === 59 && performance.now() - t0 > 10) { await new Promise(r => setTimeout(r)); t0 = performance.now(); }
+  }
+  return out;
+}
+async function source(asset: string, at: number, inn: number, dur: number, speed: number, n: number, ramp?: string, map?: (t: number) => number, mk = ''): Promise<Float32Array> { // at: seconds into the item
+  if (Math.abs(speed - 1) < .01 && !ramp && !map) return readPcm(asset, Math.round((inn + at) * RATE), n);
+  const k = `${asset}|${inn.toFixed(3)}|${dur.toFixed(3)}|${speed}|${ramp || ''}|${mk}`; let p = stretched.get(k); if (!p) { p = stretch(asset, inn, dur, speed, ramp, map); stretched.set(k, p); while (stretched.size > 6) stretched.delete(stretched.keys().next().value!); }
+  const a = await p, o = new Float32Array(n * 2), s = Math.round(at * RATE) * 2; for (let i = 0; i < o.length; i++) { const j = s + i; if (j >= 0 && j < a.length) o[i] = a[j]; } return o;
+}
+/** Makes speech easier to hear: takes out rumble, quiets hiss between words, lifts clarity and evens the volume. A lead-in lets the filters settle, so any block can be made on its own. */
+async function clear(read: (at: number, n: number) => Promise<Float32Array>, at: number, n: number): Promise<Float32Array> {
+  const PRE = 24000, lead = Math.min(PRE, Math.round(at * RATE)), x = await read(at - lead / RATE, n + lead), out = new Float32Array(n * 2);
+  const bi = (type: 'hp' | 'pk', f: number, q: number, db = 0) => { const w = 2 * Math.PI * f / RATE, c = Math.cos(w), al = Math.sin(w) / (2 * q), A = Math.pow(10, db / 40); const [b0, b1, b2, a0, a1, a2] = type === 'hp' ? [(1 + c) / 2, -(1 + c), (1 + c) / 2, 1 + al, -2 * c, 1 - al] : [1 + al * A, -2 * c, 1 - al * A, 1 + al / A, -2 * c, 1 - al / A]; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return (v: number) => { const y = (b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = v; y2 = y1; y1 = y; return y; }; };
+  const f = [0, 1].map(() => [bi('hp', 95, .7), bi('pk', 300, 1, -2.5), bi('pk', 3200, .9, 4.5)]); let env = .02, g = 1;
+  for (let i = 0; i < n + lead; i++) {
+    let l = x[i * 2], r = x[i * 2 + 1]; for (const k of f[0]) l = k(l); for (const k of f[1]) r = k(r); const p = Math.max(Math.abs(l), Math.abs(r)); env += (p - env) * (p > env ? .01 : .0004);
+    const quiet = env < .012 ? Math.max(.12, env / .012) : 1, even = env > .02 ? Math.pow(.16 / Math.max(env, .02), .5) : 2.4; g += (quiet * Math.min(2.4, even) - g) * .0015; const o = i - lead; if (o >= 0) { out[o * 2] = l * g; out[o * 2 + 1] = r * g; }
+  }
+  return out;
+}
+interface Voice { asset: string; start: number; end: number; in: number; speed: number; vol: number; fi: number; fo: number; duck: boolean; speech: boolean; ramp?: string; clear?: boolean; map?: (t: number) => number; mk?: string }
+const plans = new WeakMap<Project, { v: Voice[]; talk: [number, number][] }>();
+function plan(p: Project, A: Record<string, Asset>) {
+  let r = plans.get(p); if (r) return r; const v: Voice[] = [];
+  for (const q of placed(p)) { const a = q.clip.asset && A[q.clip.asset]; if (q.clip.kind === 'video' && a && a.audio === 'ready' && q.clip.vol > 0) v.push({ asset: a.id, start: q.start, end: q.end, in: q.clip.in, speed: q.clip.speed, vol: q.clip.vol, fi: Math.max(.03, q.tin), fo: Math.max(.03, q.tout), duck: false, speech: true, ramp: q.clip.ramp && q.clip.ramp !== 'none' ? q.clip.ramp : undefined, clear: q.clip.voice, ...(q.clip.slow?.length ? { map: (t: number) => srcAt(q.clip, t) - q.clip.in, mk: JSON.stringify(q.clip.slow) } : {}) }); }
+  for (const o of p.overlays) if (o.kind === 'pip' && !o.off) { const a = A[(o as PipItem).asset]; if (a?.kind === 'video' && a.audio === 'ready' && o.vol > 0) v.push({ asset: a.id, start: o.start, end: o.start + o.dur, in: o.in, speed: o.speed, vol: o.vol, fi: .05, fo: .05, duck: false, speech: true }); }
+  const film = duration(p); for (const m of p.audio) if (m.vol > 0 && m.start < film && A[m.asset]?.audio === 'ready') v.push({ asset: m.asset, start: m.start, end: Math.min(film, m.start + m.dur), in: m.in, speed: 1, vol: m.vol, fi: Math.max(.01, m.fadeIn), fo: m.start + m.dur > film + .05 ? Math.max(1.6, m.fadeOut) : Math.max(.01, m.fadeOut), duck: m.duck && m.kind === 'music', speech: m.kind === 'voice' || m.kind === 'sound', clear: m.voice });
+  const talk: [number, number][] = v.filter(x => x.speech && x.vol > .15 && x.end - x.start > .4).map(x => [x.start, x.end] as [number, number]).sort((a, b) => a[0] - b[0]); const j: [number, number][] = [];
+  for (const s of talk) { const l = j[j.length - 1]; if (l && s[0] < l[1] + 1.2) l[1] = Math.max(l[1], s[1]); else j.push([...s]); }
+  r = { v, talk: j }; plans.set(p, r); return r;
+}
+const R = .45;
+const duckAt = (talk: [number, number][], t: number) => { let g = 1; for (const [a, b] of talk) { if (t < a - R || t > b + R) continue; const k = t < a ? (a - t) / R : t > b ? (t - b) / R : 0; const e = k * k * (3 - 2 * k); g = Math.min(g, .26 + .74 * e); } return g; };
+const curve = (x: number) => Math.sin(clamp(x, 0, 1) * Math.PI / 2);
+/** The one mixer, used for preview and for export, so what she hears is what she gets. */
+export async function mix(p: Project, A: Record<string, Asset>, s0: number, n: number, L: Float32Array, Rr: Float32Array) {
+  const { v, talk } = plan(p, A), t0 = s0 / RATE, t1 = t0 + n / RATE; L.fill(0); Rr.fill(0);
+  await Promise.all(v.map(async x => {
+    if (x.end <= t0 || x.start >= t1) return; const a = Math.max(0, Math.round(x.start * RATE) - s0), b = Math.min(n, Math.round(x.end * RATE) - s0); if (b <= a) return;
+    const at = (s0 + a) / RATE - x.start, get1 = (at: number, n: number) => source(x.asset, at, x.in, x.end - x.start, x.speed, n, x.ramp, x.map, x.mk), d = x.clear ? await clear(get1, at, b - a) : await get1(at, b - a); let g0 = 0, g1 = 0; const STEP = 128;
+    const gain = (i: number) => { const t = (s0 + i) / RATE; return x.vol * curve((t - x.start) / x.fi) * curve((x.end - t) / x.fo) * (x.duck ? duckAt(talk, t) : 1); };
+    for (let i = a; i < b; i += STEP) { g0 = i === a ? gain(i) : g1; const m = Math.min(STEP, b - i); g1 = gain(i + m); for (let j = 0; j < m; j++) { const g = g0 + (g1 - g0) * j / m, q = (i - a + j) * 2; L[i + j] += d[q] * g; Rr[i + j] += d[q + 1] * g; } }
+  }));
+  for (const c of [L, Rr]) for (let i = 0; i < n; i++) { const x = c[i], y = Math.abs(x); if (y > .8) c[i] = Math.sign(x) * (.8 + .19 * Math.tanh((y - .8) / .19)); }
+}
+
+/** Streams the mix to the speakers in short blocks. Its clock drives the picture. */
+export class AudioOut {
+  ctx: AudioContext | null = null; private nodes: AudioBufferSourceNode[] = []; private run = 0; private base = 0; private at = 0; gain: GainNode | null = null;
+  ensure() { // must be called from a tap
+    try { if ((navigator as any).audioSession) (navigator as any).audioSession.type = 'playback'; } catch { } // play even when the ring switch is silent
+    if (!this.ctx || this.ctx.state === 'closed') { const C = window.AudioContext || (window as any).webkitAudioContext; this.ctx = new C({ sampleRate: RATE, latencyHint: 'interactive' }); this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination); }
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { }); return this.ctx;
+  }
+  now() { const c = this.ctx!; return this.at + Math.max(0, c.currentTime - this.base - Math.min(.35, (c as any).outputLatency || 0)); }
+  get late() { return this.ctx ? this.ctx.currentTime < this.base : true; }
+  async start(p: Project, A: Record<string, Asset>, t: number, end: number) {
+    const c = this.ensure(), my = ++this.run; this.halt(); const N = 12000; let s = Math.round(t * RATE); const last = Math.ceil(end * RATE); const make = async () => { const n = Math.min(N, last - s); if (n <= 0) return null; const b = c.createBuffer(2, n, RATE); await mix(p, A, s, n, b.getChannelData(0), b.getChannelData(1)); s += n; return b; };
+    const q: (AudioBuffer | null)[] = [await make(), await make()]; if (my !== this.run) return false;
+    if (c.state !== 'running') await Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]); if (my !== this.run) return false;
+    this.base = c.currentTime + .06; this.at = t; let when = this.base;
+    const play = (b: AudioBuffer) => { const n = c.createBufferSource(); n.buffer = b; n.connect(this.gain!); if (when < c.currentTime) { this.base += c.currentTime - when; when = c.currentTime; } n.start(when); when += b.duration; this.nodes.push(n); n.onended = () => { const i = this.nodes.indexOf(n); if (i >= 0) this.nodes.splice(i, 1); n.disconnect(); }; };
+    q.forEach(b => b && play(b));
+    (async () => { while (my === this.run) { if (when - c.currentTime > .9) { await new Promise(r => setTimeout(r, 90)); continue; } const b = await make(); if (!b || my !== this.run) return; play(b); } })();
+    return true;
+  }
+  halt() { this.nodes.forEach(n => { try { n.onended = null; n.stop(); n.disconnect(); } catch { } }); this.nodes = []; }
+  stop() { this.run++; this.halt(); }
+}

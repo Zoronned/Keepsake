@@ -1,1 +1,53 @@
 # Keepsake
+
+An offline app for editing videos and photos on iPhone, iPad and PC. Everything stays on the device.
+
+## Put it on an iPhone or iPad
+
+1. Open the app's link in **Safari**, not in a private tab.
+2. Tap Share, then **Add to Home Screen**.
+3. Open Keepsake **from the Home Screen** while online. Wait for "Ready to use without internet."
+
+Always use the Home Screen icon. Work made in a Safari tab does not appear in the Home Screen app. Update to the newest iOS first. On a PC, open the link in Chrome or Edge and choose Install.
+
+## Video
+
+Tap **Video**, choose photos and videos, pick a style, and tap **Make my film**. Tap **Edit** to change anything, then **Save video**.
+
+- **Slow a part of a clip**: choose the clip, tap **Speed**, then **One part**. Drag the two edges, set the speed, and set how gently it changes. The clip gets longer by itself: 5 seconds with one second at 0.5x becomes 6 seconds.
+- **Movement points**: choose a clip or a layer, tap **Move**, then **Your own points**. Add points by moving the picture at different times. Choose how it moves between two points: Flow, Smooth, Start slow, End slow, Snappy, Steady and more, or draw **Your own** curve. Drag the diamonds on the timeline to change the timing.
+- **Layers**: tap **Layers** to put videos, photos, words and stickers on top of each other. Change their order or hide one there.
+- **Arrows** beside Play jump to the end of this clip, then the start of the next one, and back the same way.
+
+## Photo
+
+Tap **Photo**, then edit one photo, make a collage, or start from one of the 28 designs.
+
+- **Lines**: swipe across the picture to add a line, drag a line to move it, tap it and drag its ends to tilt it.
+- Hold a photo and drop it on another to swap them. Pinch to zoom.
+- Tap a photo for **Light**, **Filters**, **Effects**, **Focus** and **Crop**.
+- **Place** adds stickers with the place, date, time and weather.
+
+## Place and weather
+
+With internet, one tap fills in the weather. Only an approximate location (rounded to about 10 km) and the date are sent to Open-Meteo. Photos are never sent. Without internet, the built-in city list suggests the place and the weather is chosen by hand. Everything can be edited.
+
+To use the place where a photo was taken on iPhone, tap **Options** in the photo picker and turn **Location** on.
+
+## Good to know
+
+- Work in progress lives only inside the app on that device. Deleting the app deletes it, so save finished videos and pictures to Photos.
+- **Updates**: open Keepsake while online, wait about a minute, close it fully and open it again. The version is in Settings, About Keepsake. Work in progress stays.
+- A new web address counts as a new, empty app.
+
+## Building
+
+`npm ci && npm run build` writes the app to `dist/`, which can be served from any HTTPS address, also from a folder such as `/keepsake/`. The checks are in `tests/` and need your own sample photos and videos (`FIXTURES=/path/`).
+
+## Publishing
+
+GitHub Pages serves the `docs/` folder of `main`. Raise the version in `package.json`, run `npm ci && npm run release`, and commit the source together with `docs/`. Never edit files in `docs/` by hand: the app checks a hash of each one before storing it for offline use.
+
+## Credits
+
+Weather by Open-Meteo.com (CC BY 4.0). Place names from GeoNames (CC BY 4.0).

@@ -1,0 +1,8 @@
+import { defineConfig, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, relative } from 'node:path';
+/** After a build, lists every file in the service worker so the whole app is stored on the device. */
+const offline = (): Plugin => ({ name: 'offline', apply: 'build', closeBundle() { const root = 'dist', files: string[] = []; const walk = (d: string) => readdirSync(d).forEach(f => { const p = join(d, f); statSync(p).isDirectory() ? walk(p) : files.push(relative(root, p).replaceAll('\\', '/')); }); walk(root); const list = files.filter(f => !f.startsWith('.') && !['sw.js', '_headers', 'READ ME.txt', 'README.md'].includes(f)).sort(); const h = createHash('sha256'); list.forEach(f => h.update(f).update(readFileSync(join(root, f)))); const v = h.digest('hex').slice(0, 10); const per = Object.fromEntries(list.map(f => [f, createHash('sha256').update(readFileSync(join(root, f))).digest('hex').slice(0, 10)])); writeFileSync(join(root, 'sw.js'), readFileSync('src/sw.js', 'utf8').replace('__VERSION__', v).replace('__FILES__', JSON.stringify(per))); } });
+export default defineConfig({ base: './', define: { __APP__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version) }, plugins: [react(), offline(), { name: 'dev-csp', apply: 'serve', transformIndexHtml: h => h.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '') }], worker: { format: 'es' }, build: { target: 'es2022', chunkSizeWarningLimit: 4000, assetsInlineLimit: 0 }, server: { port: 5199 } });
