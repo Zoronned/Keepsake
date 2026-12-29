@@ -1,0 +1,2 @@
+# The app checks a hash of every file it stores, so git must never change line endings.
+* -text

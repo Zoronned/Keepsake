@@ -1,0 +1,7 @@
+import '@fontsource-variable/instrument-sans';
+import '@fontsource/playfair-display/latin-600.css'; import '@fontsource/cormorant-garamond/latin-500.css'; import '@fontsource/bodoni-moda/latin-500.css'; import '@fontsource/josefin-sans/latin-400.css'; import '@fontsource/josefin-sans/latin-300.css'; import '@fontsource/josefin-sans/latin-600.css'; import '@fontsource/syne/latin-700.css'; import '@fontsource/anton/latin-400.css'; import '@fontsource/great-vibes/latin-400.css'; import '@fontsource/caveat/latin-600.css';
+import '@fontsource/amiri/arabic-400.css'; import '@fontsource/amiri/arabic-700.css'; import '@fontsource/aref-ruqaa/arabic-400.css'; import '@fontsource/tajawal/arabic-400.css'; import '@fontsource/rakkas/arabic-400.css';
+import { fontsReady } from './engine/text-fonts';
+const L = ['600 20px "Playfair Display"', '500 20px "Cormorant Garamond"', '500 20px "Bodoni Moda"', '400 20px "Josefin Sans"', '300 20px "Josefin Sans"', '600 20px "Josefin Sans"', '700 20px "Syne"', '400 20px "Anton"', '400 20px "Great Vibes"', '600 20px "Caveat"', '500 20px "Instrument Sans Variable"'], R = ['400 20px "Amiri"', '700 20px "Amiri"', '400 20px "Aref Ruqaa"', '400 20px "Tajawal"', '400 20px "Rakkas"'];
+/** Titles are drawn on a canvas, so every font must be ready before the first frame. */
+export const loadFonts = () => Promise.all([...L.map(f => document.fonts.load(f, 'Aa')), ...R.map(f => document.fonts.load(f, 'أب'))]).then(fontsReady, fontsReady);
