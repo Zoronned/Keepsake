@@ -17,6 +17,10 @@ Tap **Video**, choose photos and videos, pick a style, and tap **Make my film**.
 - **Slow a part of a clip**: choose the clip, tap **Speed**, then **One part**. Drag the two edges, set the speed, and set how gently it changes. The clip gets longer by itself: 5 seconds with one second at 0.5x becomes 6 seconds.
 - **Movement points**: choose a clip or a layer, tap **Move**, then **Your own points**. Add points by moving the picture at different times. Choose how it moves between two points: Flow, Smooth, Start slow, End slow, Snappy, Steady and more, or draw **Your own** curve. Drag the diamonds on the timeline to change the timing.
 - **Layers**: tap **Layers** to put videos, photos, words and stickers on top of each other. Change their order or hide one there.
+- **More room**: drag the white line above Play up for a larger timeline and menu, or down for a larger film. Tap it twice to go back.
+- **Small things**: once a sticker or layer is chosen, drag anywhere on the picture to move it and pinch anywhere to resize it. An enlarged view shows in the corner.
+- **Turning**: drag around the circle, up to 360 degrees. With two movement points, a full circle makes a full spin.
+- **Several fingers**: slide the timeline with one and tap with another. Tap the picture above an open panel to close it.
 - **Arrows** beside Play jump to the end of this clip, then the start of the next one, and back the same way.
 
 ## Photo

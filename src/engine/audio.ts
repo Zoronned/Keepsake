@@ -31,15 +31,15 @@ async function clear(read: (at: number, n: number) => Promise<Float32Array>, at:
   return out;
 }
 interface Voice { asset: string; start: number; end: number; in: number; speed: number; vol: number; fi: number; fo: number; duck: boolean; speech: boolean; ramp?: string; clear?: boolean; map?: (t: number) => number; mk?: string }
-const plans = new WeakMap<Project, { v: Voice[]; talk: [number, number][] }>();
+const plans = new WeakMap<Project, { A: Record<string, Asset>; v: Voice[]; talk: [number, number][] }>();
 function plan(p: Project, A: Record<string, Asset>) {
-  let r = plans.get(p); if (r) return r; const v: Voice[] = [];
+  let r = plans.get(p); if (r?.A === A) return r; const v: Voice[] = [];
   for (const q of placed(p)) { const a = q.clip.asset && A[q.clip.asset]; if (q.clip.kind === 'video' && a && a.audio === 'ready' && q.clip.vol > 0) v.push({ asset: a.id, start: q.start, end: q.end, in: q.clip.in, speed: q.clip.speed, vol: q.clip.vol, fi: Math.max(.03, q.tin), fo: Math.max(.03, q.tout), duck: false, speech: true, ramp: q.clip.ramp && q.clip.ramp !== 'none' ? q.clip.ramp : undefined, clear: q.clip.voice, ...(q.clip.slow?.length ? { map: (t: number) => srcAt(q.clip, t) - q.clip.in, mk: JSON.stringify(q.clip.slow) } : {}) }); }
   for (const o of p.overlays) if (o.kind === 'pip' && !o.off) { const a = A[(o as PipItem).asset]; if (a?.kind === 'video' && a.audio === 'ready' && o.vol > 0) v.push({ asset: a.id, start: o.start, end: o.start + o.dur, in: o.in, speed: o.speed, vol: o.vol, fi: .05, fo: .05, duck: false, speech: true }); }
   const film = duration(p); for (const m of p.audio) if (m.vol > 0 && m.start < film && A[m.asset]?.audio === 'ready') v.push({ asset: m.asset, start: m.start, end: Math.min(film, m.start + m.dur), in: m.in, speed: 1, vol: m.vol, fi: Math.max(.01, m.fadeIn), fo: m.start + m.dur > film + .05 ? Math.max(1.6, m.fadeOut) : Math.max(.01, m.fadeOut), duck: m.duck && m.kind === 'music', speech: m.kind === 'voice' || m.kind === 'sound', clear: m.voice });
   const talk: [number, number][] = v.filter(x => x.speech && x.vol > .15 && x.end - x.start > .4).map(x => [x.start, x.end] as [number, number]).sort((a, b) => a[0] - b[0]); const j: [number, number][] = [];
   for (const s of talk) { const l = j[j.length - 1]; if (l && s[0] < l[1] + 1.2) l[1] = Math.max(l[1], s[1]); else j.push([...s]); }
-  r = { v, talk: j }; plans.set(p, r); return r;
+  r = { A, v, talk: j }; plans.set(p, r); return r;
 }
 const R = .45;
 const duckAt = (talk: [number, number][], t: number) => { let g = 1; for (const [a, b] of talk) { if (t < a - R || t > b + R) continue; const k = t < a ? (a - t) / R : t > b ? (t - b) / R : 0; const e = k * k * (3 - 2 * k); g = Math.min(g, .26 + .74 * e); } return g; };
@@ -56,13 +56,18 @@ export async function mix(p: Project, A: Record<string, Asset>, s0: number, n: n
   for (const c of [L, Rr]) for (let i = 0; i < n; i++) { const x = c[i], y = Math.abs(x); if (y > .8) c[i] = Math.sign(x) * (.8 + .19 * Math.tanh((y - .8) / .19)); }
 }
 
+/** Safari can leave a sound output that says it is running but plays nothing, after the app was out of sight or another app or the file picker used the sound (WebKit bug 276687). So after any of those the next play gets a new one. */
+let worn = false; export const wearSound = () => { worn = true; };
+document.addEventListener('visibilitychange', () => { if (document.hidden) worn = true; }); window.addEventListener('pageshow', e => { if (e.persisted) worn = true; });
+const session = (fresh: boolean) => { try { const s = (navigator as any).audioSession; if (!s) return; if (fresh) s.type = 'auto'; s.type = 'playback'; } catch { } }; // playback: heard even when the ring switch is silent
+
 /** Streams the mix to the speakers in short blocks. Its clock drives the picture. */
 export class AudioOut {
   ctx: AudioContext | null = null; private nodes: AudioBufferSourceNode[] = []; private run = 0; private base = 0; private at = 0; gain: GainNode | null = null;
   ensure() { // must be called from a tap
-    try { if ((navigator as any).audioSession) (navigator as any).audioSession.type = 'playback'; } catch { } // play even when the ring switch is silent
-    if (!this.ctx || this.ctx.state === 'closed') { const C = window.AudioContext || (window as any).webkitAudioContext; this.ctx = new C({ sampleRate: RATE, latencyHint: 'interactive' }); this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination); }
-    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { }); return this.ctx;
+    const old = this.ctx, fresh = worn || !old || old.state === 'closed' || (old.state as string) === 'interrupted'; session(fresh && !!old);
+    if (fresh) { worn = false; this.halt(); if (old && old.state !== 'closed') old.close().catch(() => { }); const C = window.AudioContext || (window as any).webkitAudioContext; this.ctx = new C({ sampleRate: RATE, latencyHint: 'interactive' }); this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination); const c = this.ctx; c.onstatechange = () => { if ((c.state as string) === 'interrupted') worn = true; }; }
+    const c = this.ctx!; if (c.state !== 'running') c.resume().catch(() => { }); return c;
   }
   now() { const c = this.ctx!; return this.at + Math.max(0, c.currentTime - this.base - Math.min(.35, (c as any).outputLatency || 0)); }
   get late() { return this.ctx ? this.ctx.currentTime < this.base : true; }
@@ -72,7 +77,7 @@ export class AudioOut {
     if (c.state !== 'running') await Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]); if (my !== this.run) return false;
     this.base = c.currentTime + .06; this.at = t; let when = this.base;
     const play = (b: AudioBuffer) => { const n = c.createBufferSource(); n.buffer = b; n.connect(this.gain!); if (when < c.currentTime) { this.base += c.currentTime - when; when = c.currentTime; } n.start(when); when += b.duration; this.nodes.push(n); n.onended = () => { const i = this.nodes.indexOf(n); if (i >= 0) this.nodes.splice(i, 1); n.disconnect(); }; };
-    q.forEach(b => b && play(b));
+    q.forEach(b => b && play(b)); const c0 = c.currentTime; setTimeout(() => { if (my === this.run && c.state === 'running' && c.currentTime === c0) { worn = true; c.suspend().then(() => c.resume()).catch(() => { }); } }, 700); // a clock that stands still
     (async () => { while (my === this.run) { if (when - c.currentTime > .9) { await new Promise(r => setTimeout(r, 90)); continue; } const b = await make(); if (!b || my !== this.run) return; play(b); } })();
     return true;
   }
