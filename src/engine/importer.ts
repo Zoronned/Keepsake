@@ -1,7 +1,7 @@
 import { Input, ALL_FORMATS, BlobSource, CanvasSink, EncodedPacketSink, type InputAudioTrack } from 'mediabunny';
 import { uid, type Asset, type Shot } from '../model';
 import { db, putBlob, isFull } from './db';
-import { extract, findBeats } from './pcm';
+import { extract, findBeats } from './pcm'; import { listen } from './listen';
 
 const crew = Array.from({ length: (navigator.hardwareConcurrency || 2) > 2 ? 2 : 1 }, () => new Worker(new URL('./analyze.worker.ts', import.meta.url), { type: 'module' })); const wait = new Map<number, (r: any) => void>(); let seq = 0;
 for (const w of crew) { w.onmessage = e => { wait.get(e.data.id)?.(e.data); wait.delete(e.data.id); }; w.onerror = () => { wait.forEach(f => f(null)); wait.clear(); }; }
@@ -61,6 +61,6 @@ export async function importFile(f: File, progress: (p: number) => void = () => 
 }
 /** Second step, in the background: unpack the sound. */
 export async function importSound(a: Asset, blob: Blob, progress?: (p: number) => void): Promise<Asset> {
-  try { let track: InputAudioTrack | null = null; try { track = await firstAudio(new Input({ source: new BlobSource(blob), formats: ALL_FORMATS })); } catch { } const r = await extract(a.id, blob, track, progress); const b = { ...a, audio: r.dur > .05 ? 'ready' as const : 'none' as const, loud: r.loud, dur: a.kind === 'audio' ? r.dur : a.dur }; if (a.kind === 'audio' && !a.beats) b.beats = await findBeats(a.id).catch(() => undefined); await db.put('assets', b.id, b); return b; }
+  try { let track: InputAudioTrack | null = null; try { track = await firstAudio(new Input({ source: new BlobSource(blob), formats: ALL_FORMATS })); } catch { } const r = await extract(a.id, blob, track, progress); const b: Asset = { ...a, audio: r.dur > .05 ? 'ready' as const : 'none' as const, loud: r.loud, dur: a.kind === 'audio' ? r.dur : a.dur }; if (a.kind === 'video' && r.dur > .05) b.ear = await listen(a.id, r.dur).catch(() => undefined); if (a.kind === 'audio' && !a.beats) b.beats = await findBeats(a.id).catch(() => undefined); await db.put('assets', b.id, b); return b; }
   catch (e) { console.error(e); if (a.kind === 'audio') throw new ImportError(isFull(e) ? 'This device is out of space.' : 'This song could not be opened. Protected songs from Apple Music cannot be used.'); const b = { ...a, audio: 'none' as const }; await db.put('assets', b.id, b); return b; }
 }

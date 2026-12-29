@@ -10,9 +10,9 @@ export interface Job { id: string; name: string; p: number; state: 'wait' | 'run
 export type Sel = { t: 'clip' | 'overlay' | 'audio' | 'trans'; id: string } | null;
 export interface Prefs { owner: string; note: string; gift: boolean; seenEditor: boolean; quality: string; fps: number }
 interface S {
-  ready: boolean; screen: 'home' | 'create' | 'watch' | 'edit' | 'photos' | 'photo'; projects: Project[]; assets: Record<string, Asset>; p: Project | null; sel: Sel; past: Project[]; future: Project[]; jobs: Job[]; sheet: string | null; toast: { msg: string; bad?: boolean; at: number } | null; t: number; playing: boolean; prefs: Prefs; tray: string[]; saveFailed: boolean;
+  ready: boolean; screen: 'home' | 'create' | 'watch' | 'edit' | 'photos' | 'photo'; projects: Project[]; assets: Record<string, Asset>; p: Project | null; sel: Sel; past: Project[]; future: Project[]; jobs: Job[]; sheet: string | null; toast: { msg: string; bad?: boolean; at: number } | null; t: number; playing: boolean; prefs: Prefs; tray: string[]; /** The film that is being made again. */ redo: Project | null; saveFailed: boolean;
 }
-export const useStore = create<S>(() => ({ ready: false, screen: 'home', projects: [], assets: {}, p: null, sel: null, past: [], future: [], jobs: [], sheet: null, toast: null, t: 0, playing: false, prefs: { owner: '', note: '', gift: false, seenEditor: false, quality: '1080', fps: 30 }, tray: [], saveFailed: false }));
+export const useStore = create<S>(() => ({ ready: false, screen: 'home', projects: [], assets: {}, p: null, sel: null, past: [], future: [], jobs: [], sheet: null, toast: null, t: 0, playing: false, prefs: { owner: '', note: '', gift: false, seenEditor: false, quality: '1080', fps: 30 }, tray: [], redo: null, saveFailed: false }));
 export const get = useStore.getState, set = useStore.setState;
 export const say = (msg: string, bad = false) => { const at = Date.now(); set({ toast: { msg, bad, at } }); setTimeout(() => { if (get().toast?.at === at) set({ toast: null }); }, bad ? 6000 : 2600); };
 

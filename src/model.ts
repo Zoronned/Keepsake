@@ -9,6 +9,7 @@ export interface Asset {
   faces?: Face[]; focus?: { x: number; y: number };
   sharp?: number; bright?: number; hash?: string; shots?: Shot[]; tone?: string;
   builtin?: string; beats?: Beats; hidden?: boolean; gps?: { la: number; lo: number }; full?: boolean;
+  ear?: { v: 1; talk: [number, number, number][]; live: number[] };
 }
 export interface Beats { bpm: number; first: number; meter: number; bars?: number; outro?: number; sections?: [number, number, number][] }
 
