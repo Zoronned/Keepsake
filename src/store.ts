@@ -27,6 +27,7 @@ export function save(now = false) { clearTimeout(timer); const go = async () => 
 let gesture: Project | null = null;
 /** Changes the film. During a drag pass live=true, then commit() once, so a drag is one undo step. */
 export function edit(f: (p: Project) => Project, live = false) { const p = get().p; if (!p) return; const n = f(p); if (n === p) return; n.updated = Date.now(); if (live) { gesture ||= p; set({ p: n }); } else { set({ p: n, past: [...get().past.slice(-79), gesture || p], future: [] }); gesture = null; } save(); }
+export const dragging = () => !!gesture;
 export const base = () => gesture || get().p!;
 export function commit() { if (gesture) { const g = gesture; gesture = null; if (g !== get().p) set({ past: [...get().past.slice(-79), g], future: [] }); save(); } }
 const keepSel = (p: Project) => { const s = get().sel; if (!s) return null; const l = s.t === 'overlay' ? p.overlays : s.t === 'audio' ? p.audio : p.clips; return (l as { id: string }[]).some(x => x.id === s.id) ? s : null; };
@@ -34,20 +35,27 @@ export function undo() { commit(); const { past, p, future } = get(); if (!past.
 export function redo() { const { past, p, future } = get(); if (!future.length || !p) return; const q = future[0]; set({ p: q, future: future.slice(1), past: [...past, p], sel: keepSel(q) }); save(); }
 export function openProject(p: Project, screen: S['screen'] = 'edit') { gesture = null; set({ p, past: [], future: [], sel: null, t: 0, screen, sheet: null }); for (const a of p.audio) ensureSong(a.asset); }
 export async function closeProject() { commit(); await save(true); set({ screen: 'home', p: null, sel: null, sheet: null, playing: false, past: [], future: [] }); }
-export async function deleteProject(id: string) { await db.del('projects', id); await db.del('blobs', 'cover:' + id); set({ projects: get().projects.filter(p => p.id !== id) }); await sweep(new Set([...get().tray, ...get().projects.flatMap(p => [...(p.auto?.assets || [])])])); const as = await db.all<Asset>('assets'); const A: Record<string, Asset> = {}; as.forEach(a => A[a.id] = a); set({ assets: A }); }
+export async function deleteProject(id: string) { await db.del('projects', id); await db.del('blobs', 'cover:' + id); set({ projects: get().projects.filter(p => p.id !== id) }); const { waiting } = await import('./feed'); await sweep(new Set([...get().tray, ...waiting(), ...get().jobs.flatMap(j => j.asset || []), ...get().projects.flatMap(p => [...(p.auto?.assets || [])])])); const as = await db.all<Asset>('assets'); const A: Record<string, Asset> = {}; as.forEach(a => A[a.id] = a); set({ assets: A }); }
 export const putAsset = (a: Asset) => set({ assets: { ...get().assets, [a.id]: a } });
 
 const upd = (id: string, j: Partial<Job>) => set({ jobs: get().jobs.map(x => x.id === id ? { ...x, ...j } : x) });
-let chain: Promise<unknown> = Promise.resolve(), sounds: Promise<unknown> = Promise.resolve();
-const dead = new Set<string>();
-/** Brings files in one at a time, so a hundred photos never strain the phone's memory. */
-export async function addFiles(files: File[], full = false): Promise<Asset[]> {
-  navigator.storage?.persist?.().catch(() => { }); const ok = files.filter(f => kindOf(f)); if (ok.length < files.length) say(files.length - ok.length === 1 ? 'One file was skipped because it is not a photo, video or song.' : `${files.length - ok.length} files were skipped because they are not photos, videos or songs.`, true);
-  const jobs = ok.map(f => ({ f, j: { id: Math.random().toString(36).slice(2), name: f.name, p: 0, state: 'wait' as const } })); set({ jobs: [...get().jobs.filter(j => j.state !== 'done'), ...jobs.map(x => x.j)] }); const out: Asset[] = [];
-  const mine = chain.then(async () => { for (const { f, j } of jobs) { if (dead.has(j.id)) continue; upd(j.id, { state: 'run' }); try { let a = await importFile(f, p => upd(j.id, { p }), full); if (a.kind === 'audio') a = await importSound(a, f, p => upd(j.id, { p })); putAsset(a); out.push(a); upd(j.id, { state: 'done', p: 1, asset: a.id }); if (a.kind === 'video' && a.audio === 'pending') sound(a, f); } catch (e) { upd(j.id, { state: 'error', msg: e instanceof ImportError ? e.message : 'This file could not be read.' }); } await new Promise(r => setTimeout(r)); } });
-  chain = mine.catch(() => { }); await mine; setTimeout(() => set({ jobs: get().jobs.filter(j => j.state !== 'done') }), 900); return out;
+let sounds: Promise<unknown> = Promise.resolve();
+const dead = new Set<string>(); interface Task { f: File; id: string; w: number; full: boolean; done: (a: Asset | null) => void }
+const line: Task[] = []; let load = 0; const live = (j: Job) => j.state === 'wait' || j.state === 'run';
+/** Two ordinary photos at a time. A video or a very large photo has the phone to itself, so a hundred files never strain its memory. */
+const pump = () => { while (line.length && load + line[0].w <= 2) { const t = line.shift()!; load += t.w; work(t).then(t.done).finally(() => { load -= t.w; setTimeout(pump); }); } };
+async function work({ f, id, full }: Task): Promise<Asset | null> {
+  if (dead.delete(id)) return null; upd(id, { state: 'run' }); for (let i = 0; get().playing && i < 30; i++) await new Promise(r => setTimeout(r, 200)); // a film that plays goes first, for a few seconds
+  try { let a = await importFile(f, p => upd(id, { p }), full); if (a.kind === 'audio') a = await importSound(a, f, p => upd(id, { p })); putAsset(a); upd(id, { state: 'done', p: 1, asset: a.id }); if (a.kind === 'video' && a.audio === 'pending') sound(a, f); return a; } catch (e) { upd(id, { state: 'error', msg: e instanceof ImportError ? e.message : 'This file could not be read.' }); return null; }
 }
-export const cancelJobs = () => { get().jobs.forEach(j => { if (j.state === 'wait') dead.add(j.id); }); set({ jobs: get().jobs.filter(j => j.state === 'run') }); };
+/** Brings files in. `each` hears of every file as soon as it is in, or null if it was left out. A single file, such as a song, does not wait behind a large batch. */
+export async function addFiles(files: File[], full = false, each?: (a: Asset | null, i: number) => void): Promise<Asset[]> {
+  navigator.storage?.persist?.().catch(() => { }); const ok = files.filter(f => kindOf(f)); if (ok.length < files.length) say(files.length - ok.length === 1 ? 'One file was skipped because it is not a photo, video or song.' : `${files.length - ok.length} files were skipped because they are not photos, videos or songs.`, true); if (!ok.length) return [];
+  const jobs = ok.map(f => ({ f, j: { id: Math.random().toString(36).slice(2), name: f.name, p: 0, state: 'wait' as const } })); set({ jobs: [...get().jobs.filter(j => j.state !== 'done' || get().jobs.some(live)), ...jobs.map(x => x.j)] });
+  const all = jobs.map(({ f, j }, i) => new Promise<Asset | null>(done => { const t: Task = { f, id: j.id, full, w: full || kindOf(f) !== 'photo' || f.size > 6e6 ? 2 : 1, done: a => { done(a); each?.(a, i); } }; if (ok.length === 1) line.unshift(t); else line.push(t); })); pump();
+  const out = (await Promise.all(all)).filter(a => !!a); setTimeout(() => { if (!get().jobs.some(live)) set({ jobs: get().jobs.filter(j => j.state !== 'done') }); }, 900); return out;
+}
+export const cancelJobs = () => { get().jobs.forEach(j => { if (j.state === 'wait') dead.add(j.id); }); set({ jobs: get().jobs.filter(j => j.state === 'run' || j.state === 'done') }); };
 export const clearErrors = () => set({ jobs: get().jobs.filter(j => j.state !== 'error') });
 function sound(a: Asset, f?: Blob) { sounds = sounds.then(async () => { const b = f || await getBlob('orig:' + a.id); if (!b || !get().assets[a.id]) return; putAsset(await importSound(a, b)); }).catch(() => { }); return sounds; }
 export const soundsReady = () => sounds;

@@ -6,7 +6,7 @@ import { TITLES } from './data/titles';
 import { clamp, duration, keyAt, keyed, maxDur, MIN, shiftKeys, srcAt, srcEnd, tlAt, easeAt, newClip, newText, place, placed, uid, type Asset, type AudioItem, type Clip, type Key, type Slow, type Overlay, type Project } from './model';
 
 /** Titles and stickers stay with the shot they were placed on when shots move, shrink or go away. */
-function anchor(from: Clip[], to: Clip[], os: Overlay[]): Overlay[] {
+export function anchor(from: Clip[], to: Clip[], os: Overlay[]): Overlay[] {
   const a = place(from), b = place(to), end = b.length ? b[b.length - 1].end : 0; let ch = false;
   const r = os.map(o => { const q = [...a].reverse().find(q => o.start >= q.start - 1e-6); if (!q) return o; const n = b.find(x => x.clip.id === q.clip.id); let s: number; if (n) s = n.start + (o.start - q.start) * (o.start - q.start > n.clip.dur ? n.clip.dur / q.clip.dur : 1); else { const j = b.find(x => x.i >= Math.min(q.i, b.length - 1)); s = j ? j.start : o.start; } s = clamp(s, 0, Math.max(0, end - .3)); if (Math.abs(s - o.start) < 1e-4) return o; ch = true; return { ...o, start: s }; });
   return ch ? r : os;

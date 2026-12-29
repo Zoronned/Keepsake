@@ -57,6 +57,10 @@ export async function mix(p: Project, A: Record<string, Asset>, s0: number, n: n
 }
 
 /** Safari can leave a sound output that says it is running but plays nothing, after the app was out of sight or another app or the file picker used the sound (WebKit bug 276687). So after any of those the next play gets a new one. */
+/** Set by hand for headphones that do not report their delay. Kept on this device only. */
+const DK = 'keepsake-sound-delay'; let delay = 0; try { delay = clamp(+(localStorage.getItem(DK) || 0) || 0, -.2, .6); } catch { }
+export const soundDelay = () => delay, setSoundDelay = (s: number) => { delay = clamp(s, -.2, .6); try { localStorage.setItem(DK, String(delay)); } catch { } };
+
 let worn = false; export const wearSound = () => { worn = true; };
 document.addEventListener('visibilitychange', () => { if (document.hidden) worn = true; }); window.addEventListener('pageshow', e => { if (e.persisted) worn = true; });
 const session = (fresh: boolean) => { try { const s = (navigator as any).audioSession; if (!s) return; if (fresh) s.type = 'auto'; s.type = 'playback'; } catch { } }; // playback: heard even when the ring switch is silent
@@ -69,18 +73,28 @@ export class AudioOut {
     if (fresh) { worn = false; this.halt(); if (old && old.state !== 'closed') old.close().catch(() => { }); const C = window.AudioContext || (window as any).webkitAudioContext; this.ctx = new C({ sampleRate: RATE, latencyHint: 'interactive' }); this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination); const c = this.ctx; c.onstatechange = () => { if ((c.state as string) === 'interrupted') worn = true; }; }
     const c = this.ctx!; if (c.state !== 'running') c.resume().catch(() => { }); return c;
   }
-  now() { const c = this.ctx!; return this.at + Math.max(0, c.currentTime - this.base - Math.min(.35, (c as any).outputLatency || 0)); }
-  get late() { return this.ctx ? this.ctx.currentTime < this.base : true; }
+  private lag = -1; private seen = 0; private beat = { t: 0, at: 0 };
+  /** Seconds between the clock of the sound output and what can be heard: the browser's own figures, the larger one, since each leaves something out on some devices. */
+  private late() { const c = this.ctx as any; let l = typeof c.outputLatency === 'number' ? c.outputLatency : .02 + (c.baseLatency || 0); try { const s = c.getOutputTimestamp?.(); if (s && s.contextTime > 0 && s.performanceTime > 0) { const d = c.currentTime - s.contextTime - (performance.now() - s.performanceTime) / 1000; if (d > 0 && d < .6) l = Math.max(l, d + (typeof c.outputLatency === 'number' ? 0 : .02)); } } catch { } return clamp(l || 0, 0, .8); }
+  /** The moment of the film that is being heard. The clock of the output moves in steps, so it is evened out here, and it never goes back. */
+  now() {
+    const c = this.ctx!, n = performance.now() / 1000, l = this.late(); this.lag = this.lag < 0 ? l : this.lag + (l - this.lag) * (Math.abs(l - this.lag) > .08 ? .3 : .04); const raw = c.currentTime - this.base - this.lag - soundDelay();
+    const b = this.beat, dt = n - b.at; let t = b.at && dt < .3 ? b.t + dt : raw; const e = raw - t; t = Math.abs(e) > .12 ? raw : t + e * .08; this.beat = { t, at: n }; this.seen = Math.max(this.seen, t); return this.at + this.seen;
+  }
   async start(p: Project, A: Record<string, Asset>, t: number, end: number) {
     const c = this.ensure(), my = ++this.run; this.halt(); const N = 12000; let s = Math.round(t * RATE); const last = Math.ceil(end * RATE); const make = async () => { const n = Math.min(N, last - s); if (n <= 0) return null; const b = c.createBuffer(2, n, RATE); await mix(p, A, s, n, b.getChannelData(0), b.getChannelData(1)); s += n; return b; };
     const q: (AudioBuffer | null)[] = [await make(), await make()]; if (my !== this.run) return false;
     if (c.state !== 'running') await Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]); if (my !== this.run) return false;
-    this.base = c.currentTime + .06; this.at = t; let when = this.base;
+    const z = c.currentTime, w0 = performance.now(); while (c.state === 'running' && c.currentTime === z && performance.now() - w0 < 500) { await new Promise(r => setTimeout(r, 8)); if (my !== this.run) return false; } // a new output says it runs before it does
+    this.zero(t); let when = this.base;
     const play = (b: AudioBuffer) => { const n = c.createBufferSource(); n.buffer = b; n.connect(this.gain!); if (when < c.currentTime) { this.base += c.currentTime - when; when = c.currentTime; } n.start(when); when += b.duration; this.nodes.push(n); n.onended = () => { const i = this.nodes.indexOf(n); if (i >= 0) this.nodes.splice(i, 1); n.disconnect(); }; };
     q.forEach(b => b && play(b)); const c0 = c.currentTime; setTimeout(() => { if (my === this.run && c.state === 'running' && c.currentTime === c0) { worn = true; c.suspend().then(() => c.resume()).catch(() => { }); } }, 700); // a clock that stands still
     (async () => { while (my === this.run) { if (when - c.currentTime > .9) { await new Promise(r => setTimeout(r, 90)); continue; } const b = await make(); if (!b || my !== this.run) return; play(b); } })();
     return true;
   }
+  private zero(t: number) { this.base = this.ctx!.currentTime + .06; this.at = t; this.seen = 0; this.lag = -1; this.beat = { t: 0, at: 0 }; }
+  /** A click every second, to compare with a flash. Call from a tap; end with stop(). */
+  async clicks() { const c = this.ensure(), my = ++this.run; this.halt(); if (c.state !== 'running') await Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]); if (my !== this.run) return; const b = c.createBuffer(1, RATE, RATE), d = b.getChannelData(0); for (let i = 0; i < 2400; i++) d[i] = .7 * Math.sin(i * .16) * Math.exp(-i / 420); const n = c.createBufferSource(); n.buffer = b; n.loop = true; n.connect(this.gain!); this.zero(0); n.start(this.base); this.nodes.push(n); }
   halt() { this.nodes.forEach(n => { try { n.onended = null; n.stop(); n.disconnect(); } catch { } }); this.nodes = []; }
   stop() { this.run++; this.halt(); }
 }

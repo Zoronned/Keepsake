@@ -43,12 +43,13 @@ const small = async (blob: Blob) => { const C = (window.OfflineAudioContext || (
 export async function extract(id: string, blob: Blob, track: InputAudioTrack | null, progress?: (p: number) => void) {
   await db.delPrefix('blobs', `pcm:${id}:`); forgetPcm(id); const w = new Writer(id); const breathe = () => new Promise(r => setTimeout(r));
   if (track && 'AudioDecoder' in window && await track.canDecode()) {
-    const total = await track.computeDuration(); const sink = new AudioSampleSink(track); let first = true, n = 0;
+    const total = await track.computeDuration(); const sink = new AudioSampleSink(track); let skip = 0, n = 0;
     for await (const s of sink.samples(0)) {
       const m = s.numberOfFrames; if (!m) { s.close(); continue; }
-      if (first) { first = false; if (s.timestamp > .005) await w.silence(Math.round(s.timestamp * RATE)); }
+      const gap = Math.round(s.timestamp * RATE) - w.total; if (gap > RATE * (w.total ? .04 : .005)) await w.silence(gap); // sound that starts late, or has a hole in it, stays with its picture
+      skip = w.total || s.timestamp >= 0 ? 0 : Math.min(m, Math.round(-s.timestamp * s.sampleRate)); // and what comes before the first picture is left out
       const planes = Array.from({ length: s.numberOfChannels }, (_, c) => { const a = new Float32Array(m); s.copyTo(a, { planeIndex: c, format: 'f32-planar' }); return a; }); const rate = s.sampleRate, ts = s.timestamp; s.close();
-      const [l, r] = down(planes); await w.add(l, r, rate); if (++n % 40 === 0) { progress?.(ts / total); await breathe(); }
+      const [l, r] = down(planes); if (skip < m) await w.add(skip ? l.subarray(skip) : l, skip ? r.subarray(skip) : r, rate); if (++n % 40 === 0) { progress?.(ts / total); await breathe(); }
     }
     return w.done();
   }
