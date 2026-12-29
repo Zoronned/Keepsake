@@ -1,6 +1,6 @@
 {
   "name": "keepsake",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "An offline video editor that makes films from photos and videos.",
   "scripts": {
     "dev": "vite",

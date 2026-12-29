@@ -1,40 +1,47 @@
 // Stores the whole app on the device. Photos, videos and films never pass through here.
-const VERSION = '7e22cb9a4f', FILES = {"assets/amiri-arabic-400-normal-OWfI88AO.woff2":"e570f3fd52","assets/amiri-arabic-700-normal-DhnL0bfg.woff2":"5e615c1770","assets/analyze.worker-C8GOMPD7.js":"c0cbd6110d","assets/anton-latin-400-normal-BN8C3kLj.woff2":"5868ee5347","assets/aref-ruqaa-arabic-400-normal-DLay5ZSb.woff2":"c176d2ef65","assets/bodoni-moda-latin-500-normal-DArv6sr4.woff2":"929f7d16be","assets/caveat-latin-600-normal-Bnug-K-Y.woff2":"13e5c1ea99","assets/cormorant-garamond-latin-500-normal-X0buVreZ.woff2":"29861a916d","assets/dev-CG6C3m1-.js":"d22e45eb8d","assets/full.esm-DjxjpC9W.js":"de72297a2a","assets/great-vibes-latin-400-normal-B5DA03An.woff2":"80702a61a2","assets/heic-to-D_6jDjAg.js":"32180e4780","assets/index-42JDxx_u.js":"5a05a846cf","assets/index-DotQgDDe.css":"b7cff189fe","assets/instrument-sans-extra-wght-normal-tfZwbwdb.woff2":"1ee412c371","assets/instrument-sans-latin-ext-wght-normal-8NMZjYNS.woff2":"3b2f38eeaf","assets/instrument-sans-latin-wght-normal-C3if3YWj.woff2":"b9cbb9d1f8","assets/josefin-sans-latin-300-normal-CmwaxqK_.woff2":"a1a9d9c0f6","assets/josefin-sans-latin-400-normal-Cr5ek9A2.woff2":"be5615a1f9","assets/josefin-sans-latin-600-normal-De1mwejF.woff2":"94236e4ae8","assets/playfair-display-latin-600-normal-7b82meI1.woff2":"ecb52048a9","assets/rakkas-arabic-400-normal-DsBHlFNZ.woff2":"cb4500aa61","assets/reverse-DpBdUb65.js":"a8a9cc0f5d","assets/syne-latin-700-normal-DHhoIaZd.woff2":"005c338f19","assets/tajawal-arabic-400-normal-DIrt2kxZ.woff2":"39b223eba8","facefinder.bin":"d8014993e7","icons/apple-touch-icon.png":"3025037c2b","icons/icon-192.png":"3a87828ebf","icons/icon-512.png":"86ee6e1684","icons/maskable-512.png":"8e5d91bad7","index.html":"1bde847220","manifest.webmanifest":"aff12664a8","music/city-lights.m4a":"da898159ee","music/first-light.m4a":"815e42fee8","music/golden-hour.m4a":"fed8590e9a","music/grand-day.m4a":"3f42a544d4","music/little-steps.m4a":"ce6a0c02c6","music/old-film.m4a":"577f9ab058","places.txt":"83e9ecf953","recorder.js":"4dc2175997"}, NAME = 'keepsake-app-' + VERSION;
+const VERSION = '77ffe0d8e4', FILES = {"assets/amiri-arabic-400-normal-OWfI88AO.woff2":"e570f3fd52","assets/amiri-arabic-700-normal-DhnL0bfg.woff2":"5e615c1770","assets/analyze.worker-C8GOMPD7.js":"c0cbd6110d","assets/anton-latin-400-normal-BN8C3kLj.woff2":"5868ee5347","assets/aref-ruqaa-arabic-400-normal-DLay5ZSb.woff2":"c176d2ef65","assets/bodoni-moda-latin-500-normal-DArv6sr4.woff2":"929f7d16be","assets/caveat-latin-600-normal-Bnug-K-Y.woff2":"13e5c1ea99","assets/cormorant-garamond-latin-500-normal-X0buVreZ.woff2":"29861a916d","assets/dev-CHdbWSlU.js":"d5a1157ca0","assets/full.esm-BJX8J6bQ.js":"9478acfa96","assets/great-vibes-latin-400-normal-B5DA03An.woff2":"80702a61a2","assets/heic-to-D_6jDjAg.js":"32180e4780","assets/index-4yTPS-Q5.js":"09ae7062d7","assets/index-LFeekdrg.css":"22a217fc21","assets/instrument-sans-extra-wght-normal-tfZwbwdb.woff2":"1ee412c371","assets/instrument-sans-latin-ext-wght-normal-8NMZjYNS.woff2":"3b2f38eeaf","assets/instrument-sans-latin-wght-normal-C3if3YWj.woff2":"b9cbb9d1f8","assets/josefin-sans-latin-300-normal-CmwaxqK_.woff2":"a1a9d9c0f6","assets/josefin-sans-latin-400-normal-Cr5ek9A2.woff2":"be5615a1f9","assets/josefin-sans-latin-600-normal-De1mwejF.woff2":"94236e4ae8","assets/playfair-display-latin-600-normal-7b82meI1.woff2":"ecb52048a9","assets/rakkas-arabic-400-normal-DsBHlFNZ.woff2":"cb4500aa61","assets/reverse-BpIGLb5s.js":"22fa88bf35","assets/syne-latin-700-normal-DHhoIaZd.woff2":"005c338f19","assets/tajawal-arabic-400-normal-DIrt2kxZ.woff2":"39b223eba8","facefinder.bin":"d8014993e7","icons/apple-touch-icon.png":"3025037c2b","icons/icon-192.png":"3a87828ebf","icons/icon-512.png":"86ee6e1684","icons/maskable-512.png":"8e5d91bad7","index.html":"2ee2f7feed","manifest.webmanifest":"aff12664a8","music/city-lights.m4a":"da898159ee","music/first-light.m4a":"815e42fee8","music/golden-hour.m4a":"fed8590e9a","music/grand-day.m4a":"3f42a544d4","music/little-steps.m4a":"ce6a0c02c6","music/old-film.m4a":"577f9ab058","places.txt":"83e9ecf953","recorder.js":"4dc2175997"}, SIZES = {"assets/amiri-arabic-400-normal-OWfI88AO.woff2":108316,"assets/amiri-arabic-700-normal-DhnL0bfg.woff2":99788,"assets/analyze.worker-C8GOMPD7.js":3673,"assets/anton-latin-400-normal-BN8C3kLj.woff2":19640,"assets/aref-ruqaa-arabic-400-normal-DLay5ZSb.woff2":37940,"assets/bodoni-moda-latin-500-normal-DArv6sr4.woff2":14988,"assets/caveat-latin-600-normal-Bnug-K-Y.woff2":50424,"assets/cormorant-garamond-latin-500-normal-X0buVreZ.woff2":23560,"assets/dev-CHdbWSlU.js":213,"assets/full.esm-BJX8J6bQ.js":73664,"assets/great-vibes-latin-400-normal-B5DA03An.woff2":44152,"assets/heic-to-D_6jDjAg.js":3225480,"assets/index-4yTPS-Q5.js":2333650,"assets/index-LFeekdrg.css":56998,"assets/instrument-sans-extra-wght-normal-tfZwbwdb.woff2":2632,"assets/instrument-sans-latin-ext-wght-normal-8NMZjYNS.woff2":10424,"assets/instrument-sans-latin-wght-normal-C3if3YWj.woff2":29248,"assets/josefin-sans-latin-300-normal-CmwaxqK_.woff2":12572,"assets/josefin-sans-latin-400-normal-Cr5ek9A2.woff2":12868,"assets/josefin-sans-latin-600-normal-De1mwejF.woff2":12772,"assets/playfair-display-latin-600-normal-7b82meI1.woff2":23196,"assets/rakkas-arabic-400-normal-DsBHlFNZ.woff2":24440,"assets/reverse-BpIGLb5s.js":1639,"assets/syne-latin-700-normal-DHhoIaZd.woff2":13468,"assets/tajawal-arabic-400-normal-DIrt2kxZ.woff2":8492,"facefinder.bin":239632,"icons/apple-touch-icon.png":11315,"icons/icon-192.png":12530,"icons/icon-512.png":46703,"icons/maskable-512.png":39172,"index.html":1447,"manifest.webmanifest":607,"music/city-lights.m4a":2773172,"music/first-light.m4a":3041520,"music/golden-hour.m4a":2741272,"music/grand-day.m4a":2764871,"music/little-steps.m4a":2572655,"music/old-film.m4a":2359664,"places.txt":576661,"recorder.js":333}, NAME = 'keepsake-app-' + VERSION;
 const keyOf = f => new URL(`./${f}?v=${FILES[f]}`, self.registration.scope).href;
 const tell = async m => { for (const c of await self.clients.matchAll({ includeUncontrolled: true })) c.postMessage(m); };
 
 // Right after an update a host can still hand out an old copy, so only the exact file is kept.
-const same = async (r, want) => { const b = await r.arrayBuffer(), h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 10); return h === want ? new Response(b, { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream' } }) : null; };
+const same = async (b, r, want) => { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 10); return h === want ? new Response(b, { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream' } }) : null; };
+
+// Reads a file piece by piece, so the page can show how far the download is.
+async function read(r, step) {
+  if (!r.body?.getReader) { const b = await r.arrayBuffer(); step(b.byteLength); return b; }
+  const parts = [], rd = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; step(value.length); }
+  const b = new Uint8Array(n); let i = 0; for (const x of parts) { b.set(x, i); i += x.length; } return b.buffer;
+}
 
 async function store() {
-  const cache = await caches.open(NAME), names = Object.keys(FILES); let done = 0;
+  const cache = await caches.open(NAME), queue = []; let got = 0, last = -1;
+  for (const f of Object.keys(FILES)) { const key = keyOf(f); if (await cache.match(key)) continue; const old = await caches.match(key); if (old) await cache.put(key, old); else queue.push(f); } // unchanged since the last version
+  const total = queue.reduce((n, f) => n + SIZES[f], 0) || 1; const step = n => { got += n; const p = Math.min(.99, Math.floor(got / total * 100) / 100); if (p > last) { last = p; tell({ offline: p }); } }; step(0);
   const one = async f => {
-    const key = keyOf(f);
-    if (!await cache.match(key)) {
-      let r = await caches.match(key); // unchanged since the last version
-      for (let n = 0; !r && n < 4; n++) {
-        try { const x = await fetch(new URL(f, self.registration.scope), { cache: n ? 'reload' : 'no-cache' }); if (x.ok) r = await same(x, FILES[f]); } catch { }
-        if (!r) await new Promise(k => setTimeout(k, 500 * 2 ** n));
-      }
-      if (!r) throw new Error('Could not store ' + f);
-      await cache.put(key, r);
+    for (let n = 0; n < 4; n++) {
+      let mine = 0; try { const x = await fetch(new URL(f, self.registration.scope), { cache: n ? 'reload' : 'no-cache' }); if (x.ok) { const r = await same(await read(x, k => { mine += k; step(k); }), x, FILES[f]); if (r) return await cache.put(keyOf(f), r); } } catch { }
+      got -= mine; await new Promise(k => setTimeout(k, 500 * 2 ** n));
     }
-    tell({ offline: ++done / names.length });
+    throw new Error('Could not store ' + f);
   };
-  const queue = [...names]; await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await one(queue.shift()); }));
+  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await one(queue.shift()); }));
 }
 
 // Older versions stay stored until the app has opened again, because a page that is still open may need their files.
-const tidy = async () => { for (const n of await caches.keys()) if (n.startsWith('keepsake-app-') && n !== NAME) await caches.delete(n); };
-self.addEventListener('install', e => e.waitUntil(store().then(() => self.skipWaiting())));
+// Each version removes only those that were there before it, and never while another one is coming in.
+const OLDER = new URL('./older-versions', self.registration.scope).href, still = () => self.registration.installing || self.registration.waiting;
+const note = async () => { const c = await caches.open(NAME); if (!await c.match(OLDER)) await c.put(OLDER, new Response(JSON.stringify((await caches.keys()).filter(n => n.startsWith('keepsake-app-') && n !== NAME)))); };
+const tidy = async () => { if (still()) return; await store(); const r = await (await caches.open(NAME)).match(OLDER), old = r ? await r.json() : []; for (const n of old) if (!still() && n !== NAME) await caches.delete(n); };
+self.addEventListener('install', e => e.waitUntil(note().then(store).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
+  await note().then(store).catch(() => { }); // version 3.0.0 could remove these files while they came in
   await self.clients.claim(); tell({ offline: 1 });
 })()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), scope = new URL(self.registration.scope);
   if (e.request.method !== 'GET' || u.origin !== scope.origin || !u.pathname.startsWith(scope.pathname)) return;
   let f = decodeURIComponent(u.pathname.slice(scope.pathname.length)); if (e.request.mode === 'navigate') f = 'index.html';
-  if (e.request.mode === 'navigate') e.waitUntil(new Promise(k => setTimeout(k, 4000)).then(tidy));
+  if (e.request.mode === 'navigate') e.waitUntil(new Promise(k => setTimeout(k, 4000)).then(tidy).catch(() => { }));
   if (!(f in FILES)) return e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
   e.respondWith((async () => {
     const r = await (await caches.open(NAME)).match(keyOf(f)); if (!r) return fetch(e.request);
