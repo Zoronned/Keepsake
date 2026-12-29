@@ -1,3 +1,3 @@
 import * as store from './store'; import { player } from './engine/player'; import { autoFilm } from './engine/auto'; import { exportFilm, qualities, pickRoute } from './engine/exporter'; import * as model from './model'; import * as pcm from './engine/pcm'; import { Renderer } from './engine/gl'; import { Pool } from './engine/pool'; import { Composer } from './engine/compose'; import * as audio from './engine/audio';
-import * as ops from './ops'; import * as photo from './photo-ops';
-(window as any).ks = { store, player, autoFilm, exportFilm, qualities, pickRoute, model, pcm, Renderer, Pool, Composer, audio, ops, photo };
+import * as feed from './feed'; import * as ops from './ops'; import * as photo from './photo-ops';
+(window as any).ks = { feed, store, player, autoFilm, exportFilm, qualities, pickRoute, model, pcm, Renderer, Pool, Composer, audio, ops, photo };
