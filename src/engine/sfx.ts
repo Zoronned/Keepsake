@@ -1,3 +1,4 @@
+import { wearSound } from './audio';
 import { extractBuffer, RATE } from './pcm'; import { db } from './db'; import type { Asset } from '../model';
 /** Short sounds, worked out by the app itself, so there is nothing to download and nothing to license. */
 export const SFX: { id: string; name: string; dur: number }[] = [
@@ -27,4 +28,4 @@ function make(id: string, dur: number): [Float32Array, Float32Array] {
 }
 export async function sfxAsset(id: string, have?: Asset): Promise<Asset> { if (have?.audio === 'ready') return have; const s = SFX.find(x => x.id === id)!, k = 'sfx-' + id, x = await extractBuffer(k, make(id, s.dur), RATE); const a: Asset = { id: k, kind: 'audio', name: s.name, w: 0, h: 0, dur: x.dur, taken: 0, added: 0, hasAudio: true, audio: 'ready', loud: x.loud, builtin: k, hidden: true }; await db.put('assets', k, a); return a; }
 let ctx: AudioContext | null = null, src: AudioBufferSourceNode | null = null;
-export function hearSfx(id: string) { ctx ||= new AudioContext(); ctx.resume(); src?.stop(); const s = SFX.find(x => x.id === id)!, [l, r] = make(id, Math.min(3, s.dur)), b = ctx.createBuffer(2, l.length, RATE); b.copyToChannel(l as any, 0); b.copyToChannel(r as any, 1); src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(); }
+export function hearSfx(id: string) { if (ctx?.state !== 'running') { ctx?.close().catch(() => { }); ctx = new AudioContext(); } ctx.resume(); wearSound(); src?.stop(); const s = SFX.find(x => x.id === id)!, [l, r] = make(id, Math.min(3, s.dur)), b = ctx.createBuffer(2, l.length, RATE); b.copyToChannel(l as any, 0); b.copyToChannel(r as any, 1); src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(); }

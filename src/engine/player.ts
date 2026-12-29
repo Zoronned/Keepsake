@@ -3,7 +3,7 @@ import { duration, placed, ratio, clamp } from '../model'; import { get, set, us
 
 /** Preview: one canvas, one clock. Draws only when something changed, so a paused editor costs no battery. */
 class Player {
-  canvas = document.createElement('canvas'); r!: Renderer; pool!: Pool; c!: Composer; audio = new AudioOut(); t = 0; playing = false; starting = false; dirty = true; hide?: string; onframe = new Set<(t: number) => void>(); stopAt = 0; loop = false; off = false;
+  canvas = document.createElement('canvas'); r!: Renderer; pool!: Pool; c!: Composer; audio = new AudioOut(); t = 0; playing = false; starting = false; dirty = true; hide?: string; onframe = new Set<(t: number) => void>(); stopAt = 0; loop = false; off = false; sizing = false; after?: () => void;
   private raf = 0; private q = 1; private box = { w: 0, h: 0 }; private slow = 0; private last = 0; private hold = 0; private run = 0; error = '';
   constructor() {
     this.canvas.className = 'film'; try { this.r = new Renderer(this.canvas); this.r.warm(); this.pool = new Pool(this.r); this.c = new Composer(this.r, this.pool); this.pool.onready = () => { this.dirty = true; }; this.r.onrestore = () => { this.dirty = true; this.r.warm(); const p = get().p; if (p) this.r.need(p.clips); }; } catch (e: any) { this.error = e.message; }
@@ -13,8 +13,9 @@ class Player {
   }
   private replayT: any = 0; private replay() { clearTimeout(this.replayT); this.replayT = setTimeout(() => { if (this.playing) { const t = this.t; this.audio.start(get().p!, get().assets, t, duration(get().p!)); } }, 140); }
   resize(w: number, h: number) { this.box = { w, h }; this.fit(); }
-  private fit() { const p = get().p; if (this.off || !p || !this.box.w || !this.r) return; const R = ratio(p.aspect); let w = this.box.w, h = w / R; if (h > this.box.h) { h = this.box.h; w = h * R; } const d = Math.min(2.5, devicePixelRatio || 1), cap = navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 600 ? 1280 : 1600; const k = Math.min(1, cap / (Math.max(w, h) * d)) * d * this.q; const W = Math.max(2, Math.round(w * k / 2) * 2), H = Math.max(2, Math.round(h * k / 2) * 2); this.canvas.style.width = `${Math.round(w)}px`; this.canvas.style.height = `${Math.round(h)}px`; if (W !== this.r.W || H !== this.r.H) { this.r.size(W, H); this.dirty = true; this.paint(); } }
-  private paint() { if (!this.r.W) return; const p = get().p; if (p && p.clips.length) this.c.draw(p, get().assets, this.t, this.hide); else { this.r.begin(); this.r.black(.07); } }
+  private fit() { const p = get().p; if (this.off || !p || !this.box.w || !this.r) return; const R = ratio(p.aspect); let w = this.box.w, h = w / R; if (h > this.box.h) { h = this.box.h; w = h * R; } const d = Math.min(2.5, devicePixelRatio || 1), cap = navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 600 ? 1280 : 1600; const k = Math.min(1, cap / (Math.max(w, h) * d)) * d * this.q; const W = Math.max(2, Math.round(w * k / 2) * 2), H = Math.max(2, Math.round(h * k / 2) * 2); this.canvas.style.width = `${Math.round(w)}px`; this.canvas.style.height = `${Math.round(h)}px`; if (!this.sizing && (W !== this.r.W || H !== this.r.H)) { this.r.size(W, H); this.dirty = true; this.paint(); } }
+  refit() { this.fit(); }
+  private paint() { if (!this.r.W) return; const p = get().p; if (p && p.clips.length) this.c.draw(p, get().assets, this.t, this.hide); else { this.r.begin(); this.r.black(.07); } this.after?.(); }
   private frame(now: number) {
     const p = get().p; if (!p || this.off || this.r.lost) return; const again = this.r.cold > 0 && this.r.W > 0 && this.r.warmOne(); if (again && !this.playing) this.dirty = true; const A = get().assets, end = this.stopAt || duration(p);
     if (this.playing) {

@@ -109,7 +109,8 @@ export function easeAt(e: Key['e'], u: number): number {
   if (e === 'bounce') { const n = 7.5625, d = 2.75; let x = u; return x < 1 / d ? n * x * x : x < 2 / d ? n * (x -= 1.5 / d) * x + .75 : x < 2.5 / d ? n * (x -= 2.25 / d) * x + .9375 : n * (x -= 2.625 / d) * x + .984375; }
   return bez(EASES.find(k => k.id === e)?.b || [.42, 0, .58, 1], u);
 }
-const turn = (a: number, b: number) => { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
+/** The way from one angle to the next: the short way, unless one of them was turned past half a circle on purpose. */
+const turn = (a: number, b: number) => { if (Math.abs(a) > 180.01 || Math.abs(b) > 180.01) return b - a; let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
 /** Everything between two points. "Flow" passes through middle points without stopping, and never swings past them. */
 export function keyAt(ks: Key[], t: number): Key {
   let i = ks.findIndex(k => k.t > t); if (i === 0) return ks[0]; if (i < 0) return ks[ks.length - 1]; const a = ks[i - 1], b = ks[i], h = Math.max(1e-3, b.t - a.t), x = clamp((t - a.t) / h, 0, 1);
