@@ -42,6 +42,8 @@ To use the place where a photo was taken on iPhone, tap **Options** in the photo
 
 - Work in progress lives only inside the app on that device. Deleting the app deletes it, so save finished videos and pictures to Photos.
 - **Updates**: open Keepsake while online. It shows how far the download is, then asks to update now or later. **Update now** restarts the app and returns to the same film or picture. **Later** keeps working, and the new version starts the next time the app is opened. Settings shows the version and has **Check for updates**. Work in progress stays.
+- **Automatic films**: the app looks for sharp, steady, lively parts of each video and listens for speech, so sentences stay whole and dull parts stay out. Most joins are soft dissolves or plain cuts. All of it happens on the device.
+- **Make it again**: the three dots on a film, or **Options** while watching it, open the full menu with its photos, videos, words, length and music filled in. **Use all** puts in every photo and video. The old film is kept unless you choose otherwise.
 - **Many files**: add them, then keep editing. They join the film in the order they were chosen, and one Undo takes the whole batch out. An iPhone fetches originals from iCloud and converts videos before it hands them to any web app; that part cannot be made faster from here.
 - **Sound late?** Wireless headphones can delay it. **Music**, then **Sound and picture not together?** has a check and a slider. Saved videos are not affected.
 - A new web address counts as a new, empty app.
