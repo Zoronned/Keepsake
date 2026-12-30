@@ -22,6 +22,11 @@ export function insertAssets(as: Asset[]) { // after the shot under the playhead
   const vis = as.filter(a => a.kind !== 'audio'); if (!vis.length) return; const p = get().p!; const q = [...placed(p)].reverse().find(q => player.t >= q.start - .01); const at = !q ? 0 : player.t > q.start + q.clip.dur / 2 || p.clips.length === 1 ? q.i + 1 : q.i; const cs = vis.map(clipFor);
   editClips(c => [...c.slice(0, at), ...cs, ...c.slice(at)]); set({ sel: { t: 'clip', id: cs[0].id } }); const s = placed(get().p!).find(q => q.clip.id === cs[0].id)!; player.seek(s.start + .01);
 }
+/** Shows the part of the original video from second a to second b. */
+export function setPart(id: string, a: number, b: number, live = false) {
+  const c = base().clips.find(c => c.id === id), v = c?.asset ? get().assets[c.asset] : undefined; if (!c || c.kind !== 'video' || !v) return; a = clamp(a, 0, v.dur - MIN); b = clamp(b, a + MIN * c.speed, v.dur); const m = tlAt(c, a), cut = { ...c, in: a };
+  patchClip(id, { in: a, dur: Math.max(MIN, tlAt(cut, b)), ...(c.keys ? { keys: m > 0 ? shiftKeys(c.keys, m) : c.keys.map(k => ({ ...k, t: k.t - m })) } : {}) }, live);
+}
 export function split() {
   const p = get().p!, t = player.t, s = get().sel; if (s?.t === 'audio') { const a = p.audio.find(x => x.id === s.id)!; const d = t - a.start; if (d < .2 || d > a.dur - .2) return say('Move the white line over the music first.'); const b = { ...a, id: uid(), start: t, in: a.in + d, dur: a.dur - d, fadeIn: .01 }; edit(p => ({ ...p, audio: p.audio.flatMap(x => x.id === a.id ? [{ ...a, dur: d, fadeOut: .01 }, b] : [x]) })); set({ sel: { t: 'audio', id: b.id } }); return; }
   if (s?.t === 'overlay') { const o = p.overlays.find(x => x.id === s.id)!; const d = t - o.start; if (d < .2 || d > o.dur - .2) return say('Move the white line over this item first.'); const b = { ...o, id: uid(), start: t, dur: o.dur - d, keys: shiftKeys(o.keys, d), ...(o.kind === 'pip' ? { in: o.in + d * o.speed } : {}) } as Overlay; edit(p => ({ ...p, overlays: p.overlays.flatMap(x => x.id === o.id ? [{ ...o, dur: d } as Overlay, b] : [x]) })); set({ sel: { t: 'overlay', id: b.id } }); return; }

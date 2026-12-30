@@ -1,4 +1,4 @@
-import { placed, clamp, duration, warp, srcAt, type Project, type Asset, type PipItem } from '../model';
+import { placed, clamp, duration, warp, srcAt, tlAt, type Project, type Asset, type PipItem } from '../model';
 import { readPcm, RATE } from './pcm';
 
 /** Changes speed without changing pitch (overlap-add with a best-match search). Whole clips are cached. */
@@ -30,19 +30,22 @@ async function clear(read: (at: number, n: number) => Promise<Float32Array>, at:
   }
   return out;
 }
-interface Voice { asset: string; start: number; end: number; in: number; speed: number; vol: number; fi: number; fo: number; duck: boolean; speech: boolean; ramp?: string; clear?: boolean; map?: (t: number) => number; mk?: string }
-const plans = new WeakMap<Project, { A: Record<string, Asset>; v: Voice[]; talk: [number, number][] }>();
+/** from, to, and how far the music steps back */
+type Duck = [number, number, number];
+interface Voice { asset: string; start: number; end: number; in: number; speed: number; vol: number; fi: number; fo: number; duck: boolean; speech: boolean; ramp?: string; clear?: boolean; map?: (t: number) => number; mk?: string; words?: [number, number][] }
+const plans = new WeakMap<Project, { A: Record<string, Asset>; v: Voice[]; talk: Duck[] }>();
 function plan(p: Project, A: Record<string, Asset>) {
-  let r = plans.get(p); if (r?.A === A) return r; const v: Voice[] = [];
-  for (const q of placed(p)) { const a = q.clip.asset && A[q.clip.asset]; if (q.clip.kind === 'video' && a && a.audio === 'ready' && q.clip.vol > 0) v.push({ asset: a.id, start: q.start, end: q.end, in: q.clip.in, speed: q.clip.speed, vol: q.clip.vol, fi: Math.max(.03, q.tin), fo: Math.max(.03, q.tout), duck: false, speech: true, ramp: q.clip.ramp && q.clip.ramp !== 'none' ? q.clip.ramp : undefined, clear: q.clip.voice, ...(q.clip.slow?.length ? { map: (t: number) => srcAt(q.clip, t) - q.clip.in, mk: JSON.stringify(q.clip.slow) } : {}) }); }
-  for (const o of p.overlays) if (o.kind === 'pip' && !o.off) { const a = A[(o as PipItem).asset]; if (a?.kind === 'video' && a.audio === 'ready' && o.vol > 0) v.push({ asset: a.id, start: o.start, end: o.start + o.dur, in: o.in, speed: o.speed, vol: o.vol, fi: .05, fo: .05, duck: false, speech: true }); }
-  const film = duration(p); for (const m of p.audio) if (m.vol > 0 && m.start < film && A[m.asset]?.audio === 'ready') v.push({ asset: m.asset, start: m.start, end: Math.min(film, m.start + m.dur), in: m.in, speed: 1, vol: m.vol, fi: Math.max(.01, m.fadeIn), fo: m.start + m.dur > film + .05 ? Math.max(1.6, m.fadeOut) : Math.max(.01, m.fadeOut), duck: m.duck && m.kind === 'music', speech: m.kind === 'voice' || m.kind === 'sound', clear: m.voice });
-  const talk: [number, number][] = v.filter(x => x.speech && x.vol > .15 && x.end - x.start > .4).map(x => [x.start, x.end] as [number, number]).sort((a, b) => a[0] - b[0]); const j: [number, number][] = [];
-  for (const s of talk) { const l = j[j.length - 1]; if (l && s[0] < l[1] + 1.2) l[1] = Math.max(l[1], s[1]); else j.push([...s]); }
+  let r = plans.get(p); if (r?.A === A) return r; const v: Voice[] = []; const words = (a: Asset, at: (s: number) => number) => a.ear?.talk.map(k => [at(k[0]), at(k[1])] as [number, number]);
+  for (const q of placed(p)) { const a = q.clip.asset && A[q.clip.asset]; if (q.clip.kind === 'video' && a && a.audio === 'ready' && q.clip.vol > 0) v.push({ asset: a.id, start: q.start, end: q.end, in: q.clip.in, speed: q.clip.speed, vol: q.clip.vol, fi: Math.max(.03, q.tin), fo: Math.max(.03, q.tout), duck: false, speech: true, ramp: q.clip.ramp && q.clip.ramp !== 'none' ? q.clip.ramp : undefined, clear: q.clip.voice, ...(q.clip.slow?.length ? { map: (t: number) => srcAt(q.clip, t) - q.clip.in, mk: JSON.stringify(q.clip.slow) } : {}), words: words(a, s => q.start + (q.clip.ramp && q.clip.ramp !== 'none' ? (s - q.clip.in) / q.clip.speed : tlAt(q.clip, s))) }); }
+  for (const o of p.overlays) if (o.kind === 'pip' && !o.off) { const a = A[(o as PipItem).asset]; if (a?.kind === 'video' && a.audio === 'ready' && o.vol > 0) v.push({ asset: a.id, start: o.start, end: o.start + o.dur, in: o.in, speed: o.speed, vol: o.vol, fi: .05, fo: .05, duck: false, speech: true, words: words(a, s => o.start + (s - (o as PipItem).in) / ((o as PipItem).speed || 1)) }); }
+  const film = duration(p); for (const m of p.audio) if (m.vol > 0 && m.start < film && A[m.asset]?.audio === 'ready') v.push({ asset: m.asset, start: m.start, end: Math.min(film, m.start + m.dur), in: m.in, speed: 1, vol: m.vol, fi: Math.max(.01, m.fadeIn), fo: m.start + m.dur > film + .05 ? Math.max(1.6, m.fadeOut) : Math.max(.01, m.fadeOut), duck: m.duck && m.kind === 'music', speech: m.kind === 'voice' || m.kind === 'sound', clear: m.voice, words: m.kind === 'sound' ? words(A[m.asset], s => m.start + s - m.in) : undefined });
+  // The music steps back while someone talks, not for the whole of every video. Where the app has not listened yet it only steps back a little.
+  const j: Duck[] = []; const add = (a: number, b: number, k: number) => { if (b - a < .15) return; const l = j.findLast(d => d[2] === k); if (l && a < l[1] + 1.2) l[1] = Math.max(l[1], b); else j.push([a, b, k]); };
+  for (const x of v.filter(x => x.speech && x.vol > .15 && x.end - x.start > .4).sort((a, b) => a.start - b.start)) if (x.words) for (const [a, b] of x.words) add(Math.max(a, x.start), Math.min(b, x.end), .3); else add(x.start, x.end, A[x.asset].kind === 'video' ? .6 : .26);
   r = { A, v, talk: j }; plans.set(p, r); return r;
 }
 const R = .45;
-const duckAt = (talk: [number, number][], t: number) => { let g = 1; for (const [a, b] of talk) { if (t < a - R || t > b + R) continue; const k = t < a ? (a - t) / R : t > b ? (t - b) / R : 0; const e = k * k * (3 - 2 * k); g = Math.min(g, .26 + .74 * e); } return g; };
+const duckAt = (talk: Duck[], t: number) => { let g = 1; for (const [a, b, d] of talk) { if (t < a - R || t > b + R) continue; const k = t < a ? (a - t) / R : t > b ? (t - b) / R : 0; const e = k * k * (3 - 2 * k); g = Math.min(g, d + (1 - d) * e); } return g; };
 const curve = (x: number) => Math.sin(clamp(x, 0, 1) * Math.PI / 2);
 /** The one mixer, used for preview and for export, so what she hears is what she gets. */
 export async function mix(p: Project, A: Record<string, Asset>, s0: number, n: number, L: Float32Array, Rr: Float32Array) {
@@ -63,16 +66,27 @@ export const soundDelay = () => delay, setSoundDelay = (s: number) => { delay = 
 
 let worn = false; export const wearSound = () => { worn = true; };
 document.addEventListener('visibilitychange', () => { if (document.hidden) worn = true; }); window.addEventListener('pageshow', e => { if (e.persisted) worn = true; });
-const session = (fresh: boolean) => { try { const s = (navigator as any).audioSession; if (!s) return; if (fresh) s.type = 'auto'; s.type = 'playback'; } catch { } }; // playback: heard even when the ring switch is silent
+const session = () => { try { const s = (navigator as any).audioSession; if (s && s.type !== 'playback') s.type = 'playback'; } catch { } }; // playback: heard even when the ring switch is silent
+/** iPhones and iPads get a new output for every press of Play, always made inside the tap, because one that was left alone may have gone silent without saying so. */
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1, tapped = () => (navigator as any).userActivation?.isActive ?? true;
+/** The way the sound leaves the app: straight out, or through a media player element. If one is silent on a phone, the other can be chosen by hand. */
+const WK = 'keepsake-sound-way'; let way: 'straight' | 'element' = 'straight'; try { if (localStorage.getItem(WK) === 'element') way = 'element'; } catch { }
+export const soundWay = () => way; export function setSoundWay(w: typeof way) { way = w; worn = true; try { localStorage.setItem(WK, w); } catch { } }
 
 /** Streams the mix to the speakers in short blocks. Its clock drives the picture. */
 export class AudioOut {
-  ctx: AudioContext | null = null; private nodes: AudioBufferSourceNode[] = []; private run = 0; private base = 0; private at = 0; gain: GainNode | null = null;
+  ctx: AudioContext | null = null; private nodes: AudioBufferSourceNode[] = []; private run = 0; private base = 0; private at = 0; gain: GainNode | null = null; private born = 0; private el: HTMLAudioElement | null = null; private ear: AnalyserNode | null = null;
   ensure() { // must be called from a tap
-    const old = this.ctx, fresh = worn || !old || old.state === 'closed' || (old.state as string) === 'interrupted'; session(fresh && !!old);
-    if (fresh) { worn = false; this.halt(); if (old && old.state !== 'closed') old.close().catch(() => { }); const C = window.AudioContext || (window as any).webkitAudioContext; this.ctx = new C({ sampleRate: RATE, latencyHint: 'interactive' }); this.gain = this.ctx.createGain(); this.gain.connect(this.ctx.destination); const c = this.ctx; c.onstatechange = () => { if ((c.state as string) === 'interrupted') worn = true; }; }
-    const c = this.ctx!; if (c.state !== 'running') c.resume().catch(() => { }); return c;
+    const old = this.ctx, tap = tapped(), dead = !old || old.state === 'closed', stale = worn || (old?.state as string) === 'interrupted' || IOS && !this.nodes.length && performance.now() - this.born > 4000; session();
+    if (dead || stale && tap) {
+      worn = false; this.halt(); this.el?.pause(); if (this.el) this.el.srcObject = null; this.el = null; this.ear = null; if (old && !dead) old.close().catch(() => { }); this.born = performance.now();
+      const C = window.AudioContext || (window as any).webkitAudioContext, c: AudioContext = this.ctx = new C({ sampleRate: RATE, latencyHint: 'interactive' }); this.gain = c.createGain(); c.onstatechange = () => { if ((c.state as string) === 'interrupted') worn = true; };
+      if (way === 'element' && c.createMediaStreamDestination) { const d = c.createMediaStreamDestination(); this.gain.connect(d); const e = this.el = new Audio(); (e as any).playsInline = true; e.srcObject = d.stream; } else this.gain.connect(c.destination);
+    }
+    const c = this.ctx!; if (c.state !== 'running') c.resume().catch(() => { }); if (this.el?.paused) this.el.play().catch(() => { }); return c;
   }
+  /** How loud the app is playing right now, 0 to 1. */
+  level() { if (!this.ctx || !this.gain) return 0; if (!this.ear) { this.ear = this.ctx.createAnalyser(); this.ear.fftSize = 2048; this.gain.connect(this.ear); } const d = new Float32Array(2048); this.ear.getFloatTimeDomainData(d); let m = 0; for (const x of d) m = Math.max(m, Math.abs(x)); return Math.min(1, m); }
   private lag = -1; private seen = 0; private beat = { t: 0, at: 0 };
   /** Seconds between the clock of the sound output and what can be heard: the browser's own figures, the larger one, since each leaves something out on some devices. */
   private late() { const c = this.ctx as any; let l = typeof c.outputLatency === 'number' ? c.outputLatency : .02 + (c.baseLatency || 0); try { const s = c.getOutputTimestamp?.(); if (s && s.contextTime > 0 && s.performanceTime > 0) { const d = c.currentTime - s.contextTime - (performance.now() - s.performanceTime) / 1000; if (d > 0 && d < .6) l = Math.max(l, d + (typeof c.outputLatency === 'number' ? 0 : .02)); } } catch { } return clamp(l || 0, 0, .8); }
@@ -96,5 +110,5 @@ export class AudioOut {
   /** A click every second, to compare with a flash. Call from a tap; end with stop(). */
   async clicks() { const c = this.ensure(), my = ++this.run; this.halt(); if (c.state !== 'running') await Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]); if (my !== this.run) return; const b = c.createBuffer(1, RATE, RATE), d = b.getChannelData(0); for (let i = 0; i < 2400; i++) d[i] = .7 * Math.sin(i * .16) * Math.exp(-i / 420); const n = c.createBufferSource(); n.buffer = b; n.loop = true; n.connect(this.gain!); this.zero(0); n.start(this.base); this.nodes.push(n); }
   halt() { this.nodes.forEach(n => { try { n.onended = null; n.stop(); n.disconnect(); } catch { } }); this.nodes = []; }
-  stop() { this.run++; this.halt(); }
+  stop() { this.run++; this.halt(); this.el?.pause(); }
 }

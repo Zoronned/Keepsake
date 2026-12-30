@@ -6,9 +6,11 @@ export const RATE = 48000, BLOCK = RATE * 4;
 const cache = new Map<string, Int16Array | Promise<Int16Array | null>>();
 function block(id: string, i: number): Int16Array | Promise<Int16Array | null> {
   const k = `pcm:${id}:${String(i).padStart(5, '0')}`; const c = cache.get(k); if (c) { cache.delete(k); cache.set(k, c); return c; }
-  const p = db.get<ArrayBuffer>('blobs', k).then(b => { if (!b) { cache.delete(k); return null; } const a = new Int16Array(b); cache.set(k, a); return a; }, () => { cache.delete(k); return null; });
+  const p = db.get<ArrayBuffer>('blobs', k).then(b => { if (!b) { cache.delete(k); return null; } const a = new Int16Array(b); cache.set(k, a); return a; }).catch(async () => { await new Promise(r => setTimeout(r, 80)); try { const b = await db.get<ArrayBuffer>('blobs', k); if (b) { const a = new Int16Array(b); cache.set(k, a); return a; } } catch { } cache.delete(k); return null; }); // storage can fail for a moment on a phone that just woke up
   cache.set(k, p); while (cache.size > 40) cache.delete(cache.keys().next().value!); return p;
 }
+/** Is the unpacked sound really there? */
+export const hasPcm = async (id: string) => { try { return !!await db.get('blobs', `pcm:${id}:00000`); } catch { return true; } };
 export const forgetPcm = (id: string) => { for (const k of cache.keys()) if (k.startsWith(`pcm:${id}:`)) cache.delete(k); };
 /** Reads n stereo frames from frame s into interleaved floats, silent outside the recording. */
 export async function readPcm(id: string, s: number, n: number): Promise<Float32Array> {
