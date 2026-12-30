@@ -159,3 +159,15 @@ input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:36px
 .lenrow{display:flex;flex-direction:column;gap:8px}.lenrow>span{color:var(--dim);font-size:14.5px}.lenrow .seg button{padding:0 9px}
 .len{display:flex;align-items:center;justify-content:center;gap:10px;font-variant-numeric:tabular-nums}.len label{display:flex;align-items:center;gap:6px}.len em{color:var(--dim);font-size:14px;font-style:normal}.len .sel{width:78px;font-size:19px;font-weight:600}.len .round{width:48px;min-height:48px;padding:0;border-radius:50%;font-size:22px;touch-action:none;flex:none}
 .song-row{gap:8px}.song-row>span:first-child{flex:1}.song-row .sel{flex:0 1 270px;min-width:0}.song-row .icon:disabled{opacity:.35}
+/* version 3.5.1: while the keyboard is open, only the picture and the field share the room it leaves */
+html.kb body{overflow:hidden}html.kb #root{position:fixed;left:0;right:0;top:0;overflow:hidden;--sab:0px}
+.kb .scrim,.kb .gift{inset:0;height:auto}.kb .sheet{max-height:100%}.kb .create .dock,.kb .fab,.kb .upd-low{display:none}
+.kb .editor,.kb .editor.photo{--sab:0px}
+.kb .editor.has-panel:not(.wide):not(.full){grid-template:"stage" minmax(0,1fr) "panel" auto/minmax(0,1fr)!important;padding-top:var(--sat)}
+.kb .editor.has-panel .top,.kb .editor.has-panel .trans-row,.kb .editor.has-panel .tl,.kb .editor.has-panel .tools,.kb .editor .phint,.kb .panel>.grab{display:none}
+.kb .editor.has-panel:not(.wide):not(.full) .stage{margin:4px 8px 8px!important}
+.kb .editor.has-panel:not(.wide):not(.full) .panel{position:relative;inset:auto;grid-area:panel;height:auto!important;max-height:calc((var(--free) - var(--sat))*.6);min-height:0;animation:none;border-radius:20px 20px 0 0}
+.kb .panel:has(>.grab) header{padding-top:4px}.kb .panel-b{padding-bottom:12px}
+.kb .stamp>:not(.fact),.kb .stack:has(>.stamp)>:not(.stamp),.kb .text>.seg,.kb .text>.row{display:none}.kb .text textarea{height:52px}.kb .text{gap:8px}.kb .fact .chips{flex-wrap:nowrap;overflow-x:auto}
+.kb .editor.wide.has-panel{grid-template:"stage panel" minmax(0,1fr)/minmax(0,1fr) 380px!important;padding-top:var(--sat)}
+@media(orientation:landscape) and (max-height:520px){.kb .editor.has-panel:not(.wide):not(.full){grid-template:"stage panel" minmax(0,1fr)/minmax(0,1fr) minmax(0,1.2fr)!important}.kb .editor.has-panel:not(.wide):not(.full) .panel{max-height:none}.kb .editor.photo.has-panel .stage{margin-right:8px!important}}

@@ -46,6 +46,7 @@ To use the place where a photo was taken on iPhone, tap **Options** in the photo
 - **Trim**: tap a video, then **Trim**. The whole video is shown on its own timeline; drag the two ends to choose the part that is shown, or slide the middle.
 - **Automatic films** keep a moment whole. A short video is never cut, and a longer one gives a second part only when something else is happening there. Interesting means talking or laughing, faces, more movement than usual in that video, or lively sound, in a steady, sharp picture.
 - **Cannot hear the music?** (in Music) says how the music stands in the film, shows whether sound is being sent, and can send it another way.
+- **Typing**: while the keyboard is open, the app keeps itself in the room above it (`src/keyboard.ts`), so the field and the picture both stay in view.
 - **Length**: choose **Custom** for any length from 10 seconds to 30 minutes. The film is exactly that long, as far as the photos and videos can fill it.
 - **Songs**: fourteen, eight of them calm. All were written for this app: `tools/make_music.py` and `tools/make_calm.py`.
 - **Make it again**: the three dots on a film, or **Options** while watching it, open the full menu with its photos, videos, words, length and music filled in. **Use all** puts in every photo and video. The old film is kept unless you choose otherwise.
