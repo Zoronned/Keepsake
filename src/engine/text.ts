@@ -90,4 +90,3 @@ export function drawText(cv: HTMLCanvasElement, it: TextItem, t: number, W: numb
 }
 export const isStill = (it: TextItem, t: number) => { const { din, dout } = animTimes(it); return t >= din && t <= it.dur - dout; };
 
-export function drawGlyph(cv: HTMLCanvasElement, s: string, px: number) { const w = Math.ceil(px * 1.4); cv.width = cv.height = w; const g = cv.getContext('2d')!; g.font = `${px}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, w / 2, w / 2 + px * .06); return { w, h: w }; }

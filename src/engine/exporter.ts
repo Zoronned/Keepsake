@@ -1,4 +1,4 @@
-import { Output, Mp4OutputFormat, StreamTarget, BufferTarget, BufferSource, Input, ALL_FORMATS, VideoSampleSink, VideoSampleSource, AudioSampleSource, VideoSample, AudioSample, canEncodeVideo } from 'mediabunny'; import { Grab } from './grab';
+import { readyFor } from './art'; import { Output, Mp4OutputFormat, StreamTarget, BufferTarget, BufferSource, Input, ALL_FORMATS, VideoSampleSink, VideoSampleSource, AudioSampleSource, VideoSample, AudioSample, canEncodeVideo } from 'mediabunny'; import { Grab } from './grab';
 import { registerAacEncoder } from '@mediabunny/aac-encoder';
 import { Renderer } from './gl'; import { Pool } from './pool'; import { Composer } from './compose'; import { mix } from './audio'; import { RATE } from './pcm';
 import { duration, ratio, type Asset, type Project } from '../model';
@@ -42,7 +42,7 @@ async function quickest(cv: HTMLCanvasElement, gl: WebGL2RenderingContext, W: nu
 }
 
 export async function exportFilm(p: Project, A: Record<string, Asset>, o: ExportOpts): Promise<File> {
-  if (!aac) { registerAacEncoder(); aac = true; } const [W, H] = dims(p, o.height), fps = o.fps, total = Math.max(1, Math.round(duration(p) * fps)), bitrate = rate(W, H, fps);
+  await readyFor(p); if (!aac) { registerAacEncoder(); aac = true; } const [W, H] = dims(p, o.height), fps = o.fps, total = Math.max(1, Math.round(duration(p) * fps)), bitrate = rate(W, H, fps);
   if (!(await canEncodeVideo('avc', { width: W, height: H, bitrate }))) throw new Error('This device cannot make a video at this size. Choose a smaller size.');
   // The graphics chip encodes many times faster than the processor, but browsers do not always choose it on their own.
   const hw = await canEncodeVideo('avc', { width: W, height: H, bitrate, hardwareAcceleration: 'prefer-hardware' }).catch(() => false) ? 'prefer-hardware' as const : 'no-preference' as const;
