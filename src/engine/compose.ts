@@ -2,11 +2,11 @@ import { placed, clamp, duration, keyed, type Asset, type Project, type Overlay 
 import type { Renderer, Src } from './gl';
 import type { Pool } from './pool';
 import { fontsVersion } from "./text-fonts";
-import { drawText, drawGlyph, isStill } from './text';
-import { drawStamp, stampBox } from './stamps';
+import { drawText, isStill } from './text';
+import { drawSticker, stickerBox, stickerInk } from './art';
 
 const hexc = (h: string) => { const n = parseInt(h.slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
-interface Card { cv: HTMLCanvasElement; tex: WebGLTexture | null; key: string; w: number; h: number; gen: number; at: number }
+interface Card { cv: HTMLCanvasElement; tex: WebGLTexture | null; key: string; w: number; h: number; gen: number; at: number; px?: number }
 /** Draws one frame of a film. Preview and export both come through here. */
 export class Composer {
   private cards = new Map<string, Card>(); private n = 0;
@@ -39,7 +39,8 @@ export class Composer {
       const pad = 0; const x = o.align === 'left' && o.x < .5 ? o.x * W + c.w / 2 - pad : o.align === 'right' && o.x > .5 ? o.x * W - c.w / 2 : o.x * W;
       r.quad(null, { tex: c.tex! }, [x, o.y * H, c.w, c.h], { w: c.w, h: c.h, x: 0, y: 0 }, { rot, alpha: o.opacity }); return;
     }
-    const stamp = o.glyph.startsWith('stamp:'), px = Math.round(base * .2 * o.scale), key = o.glyph + px + (stamp ? fontsVersion : ''); if (c.key !== key) { const d = stamp ? drawStamp(c.cv, o.glyph, Math.min(px, 500)) : drawGlyph(c.cv, o.glyph, Math.min(px, 700)), k = px / Math.min(px, stamp ? 500 : 700); if (c.tex) r.drop(c.tex); c.tex = r.upload(null, c.cv); c.w = d.w * k; c.h = d.h * k; c.key = key; }
+    const u0 = base * .2 * o.scale, still = c.px === undefined || Math.abs(c.px - u0) < .01, px = still ? Math.max(4, Math.round(u0)) : Math.max(4, Math.ceil(1.12 ** Math.ceil(Math.log(Math.max(4, u0)) / Math.log(1.12)))), key = o.glyph + px + '|' + fontsVersion; c.px = u0; // exact when at rest, in steps while the size changes
+    if (c.key !== key) { drawSticker(c.cv, o.glyph, px); if (c.tex) r.drop(c.tex); c.tex = r.upload(null, c.cv); c.key = key; } const b = stickerBox(o.glyph); c.w = b.w * u0; c.h = b.h * u0;
     const i = clamp(t / .4, 0, 1), u = clamp((o.dur - t) / .3, 0, 1); let k = i < 1 ? 1 + 2.4 * Math.pow(i - 1, 3) + 1.4 * Math.pow(i - 1, 2) : 1, a = Math.min(1, i * 3) * u, dy = 0, dr = 0;
     if (o.loop === 'float') { dy = Math.sin(t * 2) * base * .012; dr = Math.sin(t * 1.3) * .05; } else if (o.loop === 'beat') k *= 1 + .1 * Math.pow(Math.max(0, Math.sin(t * 5.2)), 3); else if (o.loop === 'wiggle') dr = Math.sin(t * 7) * .12; else if (o.loop === 'spin') dr = t * 1.4; else if (o.loop === 'twinkle') { a *= .55 + .45 * Math.sin(t * 4); k *= .92 + .08 * Math.sin(t * 4); }
     r.quad(null, { tex: c.tex! }, [o.x * W, o.y * H + dy, c.w * k, c.h * k], { w: c.w * k, h: c.h * k, x: 0, y: 0 }, { rot: rot + dr, alpha: o.opacity * a });
@@ -47,6 +48,6 @@ export class Composer {
   /** Size of an overlay in the frame, in pixels, for hit tests and the selection box. */
   box(o0: Overlay, A: Record<string, Asset>, t = 0): { x: number; y: number; w: number; h: number } | null {
     const o = keyed(o0, t), W = this.r.W, H = this.r.H, base = Math.min(W, H); if (o.kind === 'pip') { const a = A[o.asset]; if (!a) return null; let w = base * .42 * o.scale, h = w * a.h / a.w; if (h > w * 1.5) { w *= .8; h = w * a.h / a.w; } if (o.shape === 'circle') w = h = Math.min(w, h); return { x: o.x * W, y: o.y * H, w, h }; }
-    if (o.kind === 'sticker' && o.glyph.startsWith('stamp:')) { const d = stampBox(o.glyph), s = base * .2 * o.scale; return { x: o.x * W, y: o.y * H, w: d.w * s, h: d.h * s }; } if (o.kind === 'sticker') { const s = base * .22 * o.scale; return { x: o.x * W, y: o.y * H, w: s, h: s }; } const c = this.cards.get(o.id); if (!c?.w) return null; const x = o.align === 'left' && o.x < .5 ? o.x * W + c.w / 2 : o.align === 'right' && o.x > .5 ? o.x * W - c.w / 2 : o.x * W; const pad = (o.size * base * o.scale) * .4; return { x, y: o.y * H, w: Math.max(40, c.w - pad * 2), h: Math.max(30, c.h - pad * 2) };
+    if (o.kind === 'sticker') { const d = stickerInk(o.glyph), s = base * .2 * o.scale; return { x: o.x * W, y: o.y * H, w: d.w * s, h: d.h * s }; } const c = this.cards.get(o.id); if (!c?.w) return null; const x = o.align === 'left' && o.x < .5 ? o.x * W + c.w / 2 : o.align === 'right' && o.x > .5 ? o.x * W - c.w / 2 : o.x * W; const pad = (o.size * base * o.scale) * .4; return { x, y: o.y * H, w: Math.max(40, c.w - pad * 2), h: Math.max(30, c.h - pad * 2) };
   }
 }

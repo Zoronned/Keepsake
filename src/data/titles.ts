@@ -1,5 +1,5 @@
-import type { TextItem } from '../model';
-export const FONTS: { id: string; css: string; weight: number; sub: string; subW: number; ar?: string; label?: string }[] = [
+import type { TextItem } from '../model'; import { ask } from '../engine/text-fonts';
+export const FONTS: { id: string; css: string; weight: number; sub: string; subW: number; /** The name in Arabic, for a font that is made for Arabic. */ label?: string }[] = [
   { id: 'Playfair Display', css: '"Playfair Display","Amiri"', weight: 600, sub: '"Josefin Sans","Tajawal"', subW: 400 },
   { id: 'Cormorant Garamond', css: '"Cormorant Garamond","Amiri"', weight: 500, sub: '"Cormorant Garamond","Amiri"', subW: 500 },
   { id: 'Bodoni Moda', css: '"Bodoni Moda","Aref Ruqaa"', weight: 500, sub: '"Josefin Sans","Tajawal"', subW: 400 },
@@ -11,8 +11,72 @@ export const FONTS: { id: string; css: string; weight: number; sub: string; subW
   { id: 'Amiri', css: '"Amiri"', weight: 700, sub: '"Amiri"', subW: 400, label: 'أميري' },
   { id: 'Aref Ruqaa', css: '"Aref Ruqaa"', weight: 400, sub: '"Amiri"', subW: 400, label: 'رقعة' },
   { id: 'Rakkas', css: '"Rakkas"', weight: 400, sub: '"Tajawal"', subW: 400, label: 'رقاص' },
+  { id: 'Dancing Script', css: '"Dancing Script","Aref Ruqaa"', weight: 600, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Allura', css: '"Allura","Aref Ruqaa"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Alex Brush', css: '"Alex Brush","Aref Ruqaa"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Parisienne', css: '"Parisienne","Aref Ruqaa"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Sacramento', css: '"Sacramento","Aref Ruqaa"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Tangerine', css: '"Tangerine","Aref Ruqaa"', weight: 700, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Playball', css: '"Playball","Aref Ruqaa"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Satisfy', css: '"Satisfy","Aref Ruqaa"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Pacifico', css: '"Pacifico","Lemonada"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Lobster', css: '"Lobster","Lalezar"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Cinzel', css: '"Cinzel","Amiri"', weight: 600, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Marcellus', css: '"Marcellus","Amiri"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Italiana', css: '"Italiana","Amiri"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'DM Serif Display', css: '"DM Serif Display","Amiri"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Abril Fatface', css: '"Abril Fatface","Rakkas"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Montserrat', css: '"Montserrat","Cairo"', weight: 600, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Poppins', css: '"Poppins","Cairo"', weight: 600, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Raleway', css: '"Raleway","Tajawal"', weight: 500, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Quicksand', css: '"Quicksand","Baloo Bhaijaan 2"', weight: 600, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Comfortaa', css: '"Comfortaa","Baloo Bhaijaan 2"', weight: 600, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Fredoka', css: '"Fredoka","Baloo Bhaijaan 2"', weight: 600, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Oswald', css: '"Oswald","Cairo"', weight: 600, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Bebas Neue', css: '"Bebas Neue","Lalezar"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Righteous', css: '"Righteous","Lalezar"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Bungee', css: '"Bungee","Lalezar"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Monoton', css: '"Monoton","Rakkas"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Permanent Marker', css: '"Permanent Marker","Lalezar"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Shadows Into Light', css: '"Shadows Into Light","Playpen Sans Arabic"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Indie Flower', css: '"Indie Flower","Playpen Sans Arabic"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Amatic SC', css: '"Amatic SC","Playpen Sans Arabic"', weight: 700, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Special Elite', css: '"Special Elite","Amiri"', weight: 400, sub: '"Josefin Sans","Tajawal"', subW: 400 },
+  { id: 'Lalezar', css: '"Lalezar","Bebas Neue"', weight: 400, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'لاله زار' },
+  { id: 'Lemonada', css: '"Lemonada","Pacifico"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'ليمونادة' },
+  { id: 'Marhey', css: '"Marhey","Fredoka"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'مرحى' },
+  { id: 'Baloo Bhaijaan 2', css: '"Baloo Bhaijaan 2","Fredoka"', weight: 700, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'بالو' },
+  { id: 'Playpen Sans Arabic', css: '"Playpen Sans Arabic","Shadows Into Light"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'دفتر' },
+  { id: 'Cairo', css: '"Cairo","Montserrat"', weight: 700, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'القاهرة' },
+  { id: 'Almarai', css: '"Almarai","Poppins"', weight: 700, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'المراعي' },
+  { id: 'Changa', css: '"Changa","Oswald"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'تشانغا' },
+  { id: 'El Messiri', css: '"El Messiri","Marcellus"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'المسيري' },
+  { id: 'Reem Kufi', css: '"Reem Kufi","Josefin Sans"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'ريم كوفي' },
+  { id: 'Noto Kufi Arabic', css: '"Noto Kufi Arabic","Montserrat"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'كوفي' },
+  { id: 'Kufam', css: '"Kufam","Syne"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'كوفام' },
+  { id: 'Mada', css: '"Mada","Raleway"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'مدى' },
+  { id: 'Readex Pro', css: '"Readex Pro","Quicksand"', weight: 500, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'ريدكس' },
+  { id: 'Fustat', css: '"Fustat","Montserrat"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'الفسطاط' },
+  { id: 'Beiruti', css: '"Beiruti","Raleway"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'بيروتي' },
+  { id: 'Zain', css: '"Zain","Quicksand"', weight: 700, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'زين' },
+  { id: 'IBM Plex Sans Arabic', css: '"IBM Plex Sans Arabic","Raleway"', weight: 500, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'بلكس' },
+  { id: 'Markazi Text', css: '"Markazi Text","Cormorant Garamond"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'مركزي' },
+  { id: 'Scheherazade New', css: '"Scheherazade New","Cormorant Garamond"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'شهرزاد' },
+  { id: 'Noto Naskh Arabic', css: '"Noto Naskh Arabic","Playfair Display"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'نسخ' },
+  { id: 'Lateef', css: '"Lateef","Cormorant Garamond"', weight: 500, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'لطيف' },
+  { id: 'Mirza', css: '"Mirza","Playfair Display"', weight: 600, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'ميرزا' },
+  { id: 'Katibeh', css: '"Katibeh","Playfair Display"', weight: 400, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'كاتبة' },
+  { id: 'Gulzar', css: '"Gulzar","Great Vibes"', weight: 400, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'گلزار' },
+  { id: 'Noto Nastaliq Urdu', css: '"Noto Nastaliq Urdu","Great Vibes"', weight: 500, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'نستعليق' },
+  { id: 'Jomhuria', css: '"Jomhuria","Anton"', weight: 400, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'جمهورية' },
+  { id: 'Alkalami', css: '"Alkalami","Playfair Display"', weight: 400, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'القلمي' },
+  { id: 'Qahiri', css: '"Qahiri","Josefin Sans"', weight: 400, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'قاهري' },
+  { id: 'Vibes', css: '"Vibes","Great Vibes"', weight: 400, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'فايبز' },
+  { id: 'Handjet', css: '"Handjet","Syne"', weight: 500, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'بكسل' },
+  { id: 'Blaka', css: '"Blaka","Abril Fatface"', weight: 400, sub: '"Tajawal","Josefin Sans"', subW: 400, label: 'بلاكا' },
 ];
-export const font = (id: string) => FONTS.find(f => f.id === id) || FONTS[0];
+/** Finds a font, and has it loaded if it is not one of the first ones. */
+export const font = (id: string) => { const f = FONTS.find(f => f.id === id) || FONTS[0]; ask(f.id, f.weight, f.css); return f; };
 export const ANIM_IN = [['none', 'None'], ['fade', 'Fade'], ['rise', 'Rise'], ['letters', 'Letters'], ['type', 'Typewriter'], ['track', 'Unfold'], ['wipe', 'Reveal'], ['focus', 'Settle'], ['pop', 'Pop'], ['slide', 'Slide']] as const;
 export const ANIM_OUT = [['none', 'None'], ['fade', 'Fade'], ['drop', 'Sink'], ['letters', 'Letters'], ['wipe', 'Wipe away'], ['focus', 'Drift off']] as const;
 type P = Partial<TextItem> & { name: string; id: string };
@@ -33,5 +97,4 @@ export const TITLES: P[] = [
   { id: 'arabic', name: 'عنوان', text: 'أجمل اللحظات', sub: '', font: 'Aref Ruqaa', size: .13, animIn: 'wipe', animOut: 'fade', look: 'shadow' },
   { id: 'arabic2', name: 'ذكرى', text: 'ذكرياتنا', sub: 'لحظات لا تُنسى', font: 'Amiri', size: .13, animIn: 'rise', animOut: 'fade', look: 'shadow' },
 ];
-export const STICKERS = ['✨', '❤️', '🤍', '💛', '😍', '🥰', '😂', '🥹', '😘', '🎉', '🎂', '🎈', '🌸', '🌷', '🌹', '🌻', '🍃', '🌙', '⭐', '☀️', '🌈', '☁️', '🌊', '🏝️', '✈️', '🚗', '📍', '📸', '🎬', '🎵', '👶', '🧸', '🍼', '👑', '💍', '💐', '☕', '🍰', '🐱', '🦋', '👋', '👏', '🙌', '💫', '🔥', '💯', '⬅️', '➡️'];
 export const LOOPS = [['none', 'Still'], ['float', 'Float'], ['beat', 'Beat'], ['wiggle', 'Wiggle'], ['spin', 'Spin'], ['twinkle', 'Twinkle']] as const;
