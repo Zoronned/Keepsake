@@ -149,6 +149,14 @@ void main(){
   else if(k==50){ float d=clamp(p*2.1-(ns(vec2(v.x*13.,seed))*.7+ns(vec2(v.x*47.,seed+3.))*.3)*1.,0.,1.1); d=d*d*1.15; c=v.y>d?A(vec2(v.x,v.y-d*.92)):B(v); c*=1.-.3*exp(-abs(v.y-d)*40.)*step(.001,d)*step(d,1.); if(p>.999) c=B(v); }
   else if(k==51){ float w=sin(p*PI); vec2 of=(vec2(ns(vec2(p*26.,1.+seed)),ns(vec2(p*26.,9.+seed)))-.5)*.2*w; vec2 u=.5+(v-.5)*(1.-.12*w)+of; vec2 bd=(vec2(ns(vec2(p*26.+1.,1.+seed)),ns(vec2(p*26.+1.,9.+seed)))-.5)*.16*w; c=dirb(p>.5,u,bd); }
   else if(k==52){ float w=sin(p*PI); float n=h2(floor(v*uRes/max(1.,uRes.y/240.))+floor(p*30.)*17.); float ln=step(.93,ns(vec2(v.y*24.,floor(p*30.))))*.5; vec2 u=mir(v+vec2((ns(vec2(v.y*40.,floor(p*30.)))-.5)*.1*w*w,0.)); vec3 x=p<.5?A(u):B(u); float m=smoothstep(.45,1.,w); c=mix(x,vec3(n*.75+ln*.4),m*.92); c*=1.-.15*w*step(.5,fract(v.y*uRes.y*.25)); }
+  else if(k==53){ vec3 x=A(.5+(v-.5)*(1.-.025*s)),y=B(.5+(v-.5)*(1.-.025*(1.-s))); float m=smoothstep(0.,1.,s*1.4-.4*(1.-lum(y))*(1.-s)); c=sqrt(mix(x*x,y*y,m)); }
+  else if(k==54){ vec3 x=A(.5+(v-.5)*(1.-.07*ez(p))),y=B(.5+(v-.5)*(1.-.07*(1.-ez(p)))); c=sqrt(mix(x*x,y*y,s)); }
+  else if(k==55||k==56){ vec2 d=k==55?vec2(1.,0.):vec2(0.,-1.); vec3 x=A(.5+(v-.5)*(1.-.08*s)+d*.04*s),y=B(.5+(v-.5)*(1.-.08*(1.-s))-d*.04*(1.-s)); float g=k==55?1.-v.x:v.y; float m=smoothstep(0.,1.,p*1.7-.7*g); c=sqrt(mix(x*x,y*y,m)); }
+  else if(k==57||k==58){ float w=sin(p*PI); vec3 x=A(v),y=B(v); c=sqrt(mix(x*x,y*y,smoothstep(.2,.8,p))); c=k==57?c*(1.-.42*w*w)*mix(vec3(1.),vec3(.94,.96,1.06),w):scr(c,vec3(1.,.8,.58)*.2*w*w*(1.25-v.y*.6)); }
+  else if(k==59){ float n=fbm(q*1.3+seed+p*.25)*.62+.19; float m=smoothstep(0.,1.,(p*2.1-.55-n)*1.1+.0); m=mix(m,s,smoothstep(.85,1.,p)); m*=smoothstep(0.,.12,p); vec3 x=A(v),y=B(v); c=sqrt(mix(x*x,y*y,m)); }
+  else if(k==60){ float d=length(q)/length(vec2(asp,1.)*.5); float m=smoothstep(0.,1.,p*1.9-.9*d); vec3 x=A(v),y=B(.5+(v-.5)*(1.-.03*(1.-s))); c=sqrt(mix(x*x,y*y,m)); }
+  else if(k==61){ float g=v.x*.72+(1.-v.y)*.28; float m=smoothstep(0.,1.,p*1.8-.8*g); vec3 x=A(v),y=B(v); c=sqrt(mix(x*x,y*y,m)); }
+  else if(k==62){ float w=sin(p*PI); vec3 x=A(v),y=B(v); c=sqrt(mix(x*x,y*y,smoothstep(.15,.85,p))); c=mix(c,vec3(lum(c)),.8*w); }
   else c=p<.5?A(v):B(v);
   if(p<=0.) c=A(v); if(p>=1.) c=B(v);
   o=vec4(c,1.);

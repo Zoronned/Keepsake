@@ -1,7 +1,7 @@
 import { newClip, newText, newProject, ratio, clamp, uid, place, ADJ0, type Asset, type Aspect, type Beats, type Clip, type Project, type AudioItem, type Motion } from '../model';
 import { STYLES, type Style } from '../data/styles';
 import { SONGS } from '../data/music';
-import { TITLES } from '../data/titles'; import { steady } from './steady';
+import { TITLES } from '../data/titles'; import { steady, differs } from './steady';
 
 export interface AutoOpts { style: string; length: 'auto' | '30' | '60' | '120' | 'all'; aspect: Aspect; title: string; sub: string; end: string; seed: number; voices: boolean; song?: Asset }
 const rng = (s: number) => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -31,14 +31,27 @@ function worth(a: Asset, voices: boolean): Float32Array {
   return out;
 }
 const mean = (w: Float32Array, a: number, b: number) => { let s = 0, n = 0; for (let i = Math.max(0, Math.floor(a / G)); i < Math.min(w.length, Math.ceil(b / G)); i++) { s += w[i]; n++; } return n ? s / n : 0; };
-/** The best parts of a video, in order: whole sentences, and the liveliest, sharpest, steadiest stretches. Dull parts are left out even when there is room. */
-export function moments(a: Asset, max: number, voices: boolean): Part[] {
-  const w = worth(a, voices), talk = voices && a.audio === 'ready' ? a.ear?.talk || [] : [], all: Part[] = []; const near = (x: number, y: number) => talk.filter(t => t[1] > x && t[0] < y);
-  if (a.dur < 4) { const t = near(0, a.dur); return [{ a: 0, b: a.dur, s: mean(w, 0, a.dur), talk: t.length > 0, loud: Math.max(0, ...t.map(x => x[2])) }]; }
-  for (let i = 0; i < talk.length; i++) { let k = i; while (k + 1 < talk.length && talk[k + 1][0] - talk[k][1] < .9 && talk[k + 1][1] - talk[i][0] < 7.5) k++; const x = Math.max(0, talk[i][0] - .25), y = Math.min(a.dur, Math.min(talk[k][1], talk[i][0] + 9) + .35); if (y - x > 1.2) all.push({ a: x, b: y, s: mean(w, x, y) + .25 * Math.min(1, (y - x) / 3), talk: true, loud: Math.max(...talk.slice(i, k + 1).map(t => t[2])) }); }
-  const L = Math.min(3, a.dur * .8); for (let t = 0; t + L <= a.dur + .01; t += G) { const s = mean(w, t, t + L), n = near(t + .3, t + L - .3); if (!n.length) all.push({ a: t, b: t + L, s, talk: false, loud: 0 }); else if (s > 0) all.push({ a: t, b: t + L, s: s - .3, talk: false, loud: 0 }); }
-  const pick: Part[] = [], gap = Math.max(.8, Math.min(6, a.dur / (max + 1) * .35)); for (const p of all.sort((x, y) => y.s - x.s)) { if (pick.length >= max || pick.length && p.s < pick[0].s - .55) break; if (pick.every(q => p.a > q.b + gap || p.b < q.a - gap)) pick.push(p); }
-  return pick.sort((x, y) => x.a - y.a);
+/** How much is going on, 0 to about 2: talking, laughter and other lively sound, people, and more movement than this video usually has. */
+function going(a: Asset, voices: boolean): Float32Array {
+  const S = a.shots || [], n = Math.max(1, Math.ceil(a.dur / G)), out = new Float32Array(n), mm = S.map(x => x.motion).sort((x, y) => x - y)[S.length >> 1] || .01; let j = 0;
+  for (let i = 0; i < n; i++) { const t = (i + .5) * G; while (j < S.length - 1 && Math.abs(S[j + 1].t - t) <= Math.abs(S[j].t - t)) j++; const x = S[j]; let v = x ? .4 * Math.min(1, x.faces) + (x.motion > .03 ? .6 * clamp(x.motion / (mm + .005) - 1.3, 0, 1) : 0) : 0; v += .8 * (a.ear?.live[t * 2 | 0] || 0); if (voices && a.ear?.talk.some(k => t > k[0] - .2 && t < k[1] + .2)) v += .8; out[i] = v; }
+  return out.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) { s += out[k]; c++; } return s / c; });
+}
+/** The best parts of a video, in order. While something is going on the part keeps running, and it ends with the last word. A second part is only taken when something else happens later: after a real pause, and in a picture that looks different or with other words. */
+export function moments(a: Asset, max: number, voices: boolean, longest = 9): Part[] {
+  const w = worth(a, voices), on = going(a, voices), talk = voices && a.audio === 'ready' ? a.ear?.talk || [] : [], N = w.length; const near = (x: number, y: number) => talk.filter(t => t[1] > x + .1 && t[0] < y - .1);
+  const make = (x: number, y: number): Part => { const t = near(x, y); return { a: x, b: y, s: mean(w, x, y) + .5 * Math.min(1, mean(on, x, y)) + (t.length ? .2 : 0), talk: t.length > 0, loud: Math.max(0, ...t.map(k => k[2])) }; };
+  if (a.dur <= 4) return [make(0, a.dur)];
+  const lo = a.dur > 5 ? .3 : 0, hi = a.dur - (a.dur > 5 ? .4 : 0), base = Math.min(3.4, hi - lo), all: Part[] = [];
+  for (let t = lo; t + base <= hi + .01; t += G * 2) {
+    let x = t, y = t + base; const live = (s: number) => on[clamp(Math.floor(s / G), 0, N - 1)] > .32 && w[clamp(Math.floor(s / G), 0, N - 1)] > -.2; let l = mean(on, x, y) > .2, r = l;
+    while ((l || r) && y - x < longest) { if (r) { r = y + G <= hi && (live(y) || live(y + .75)); if (r) y += G; } if (l && y - x < longest) { l = x - G >= lo && (live(x - G) || live(x - 1)); if (l) x -= G; } }
+    for (const k of near(x, y)) { if (k[0] < x && y - k[0] < longest + 2) x = Math.max(0, k[0] - .25); else if (k[0] < x) x = Math.min(y - 1.5, k[1] + .1); if (k[1] > y && k[1] - x < longest + 2) y = Math.min(a.dur, k[1] + .35); else if (k[1] > y && k[0] > x + 2) y = k[0] - .1; }
+    if (y - x > 1.2) all.push(make(x, y));
+  }
+  const pick: Part[] = [], apart = (p: Part, q: Part) => { const d = Math.max(p.a - q.b, q.a - p.b); if (d < 3) return false; const m = differs(a.id, (p.a + p.b) / 2, (q.a + q.b) / 2); return p.talk && q.talk && d > 5 || (m ?? d > 12); };
+  for (const p of all.sort((x, y) => y.s - x.s || (y.b - y.a) - (x.b - x.a))) { if (pick.length >= max || pick.length && p.s < pick[0].s - .6) break; if (pick.every(q => apart(p, q))) pick.push(p); }
+  return pick.length ? pick.sort((x, y) => x.a - y.a) : [make(lo, hi)];
 }
 /** Where a clip of a given length should start so that it holds its part, stays on good picture and does not cut into a word. */
 function settle(a: Asset, p: Part, len: number, lead: number, tail: number, voices: boolean): number {
@@ -46,9 +59,11 @@ function settle(a: Asset, p: Part, len: number, lead: number, tail: number, voic
   for (let k = 0; k <= Math.floor(max / .1); k++) { const s = k * .1, on = s + lead, off = s + len - tail, miss = Math.max(0, on - p.a) * (p.talk ? 2 : 1) + Math.max(0, Math.min(p.b, p.a + len) - off); const v = mean(w, on, off) - miss / Math.min(core, len) * 1.6 - (p.talk ? .7 * cut(on) + .7 * cut(off) : 0) - Math.abs((on + off) / 2 - (p.a + p.b) / 2) * .03; if (v > bs) { bs = v; best = s; } }
   return best;
 }
-/** How many parts of a video a film may use. */
-const share = (a: Asset, all: boolean, few: boolean) => all ? clamp(Math.ceil(a.dur / 8), 1, 8) : clamp(Math.round(a.dur / 9), 1, few ? 6 : 3);
-export const partsOf = (media: Asset[], o: AutoOpts) => { const vis = media.filter(a => a.kind !== 'audio'); return vis.filter(a => a.kind === 'video').map(a => ({ a, parts: moments(a, share(a, o.length === 'all', vis.length < 6) + 1, o.voices) })); };
+/** How many parts of a video a film may use. Anything up to 14 seconds stays in one piece. */
+const share = (a: Asset, all: boolean, few: boolean) => a.dur < 14 ? 1 : all ? clamp(Math.ceil(a.dur / 14), 2, 7) : clamp(Math.round(a.dur / 14), 1, few ? 4 : 2);
+/** How long one part may run, in seconds. */
+const span = (o: AutoOpts) => ({ '30': 4.5, '60': 6, '120': 8, auto: 9, all: 15 })[o.length];
+export const partsOf = (media: Asset[], o: AutoOpts) => { const vis = media.filter(a => a.kind !== 'audio'); return vis.filter(a => a.kind === 'video').map(a => ({ a, parts: moments(a, share(a, o.length === 'all', vis.length < 6) + 2, o.voices, span(o)) })); };
 
 function structure(b: Beats, dur: number, bodyBars: number): { from: number; bars: number; e: number[] }[] {
   const bar = 60 / b.bpm * b.meter, total = b.outro ?? Math.max(4, Math.floor((dur - b.first) / bar / 4) * 4 - 4); const en = (i: number) => { for (const [s, n, e] of b.sections || []) if (i >= s && i < s + n) return e; const k = i / total; return k < .12 ? .35 : k < .35 ? .6 : .85; };
@@ -68,7 +83,7 @@ export function autoFilm(media: Asset[], o: AutoOpts): Project {
   const crop = (a: Asset) => { const r = a.w / a.h; return Math.min(r / R, R / r); }; const units: Unit[] = []; let run: Asset[] = []; const flush = () => { while (run.length) { let n = 1; if (run.length >= 2) { const third = run.length >= 3 && run.length !== 4 && (wide ? R > 1.5 : true) && rand() < .55; n = third ? 3 : 2; if (rand() < .22 && units.length && n === 2 && run.length < 3) n = 1; } const g = run.splice(0, n); units.push({ assets: g, score: g.reduce((s, a) => s + quality(a), 0) / g.length + (n > 1 ? .25 : 0), long: n > 1 ? 1.25 : 1 }); } };
   for (const a of vis) {
     if (a.kind === 'photo') { if (crop(a) < .62 && R !== 1) { if (run.length && Math.abs(run[run.length - 1].taken - a.taken) > 36 * 3600e3) flush(); run.push(a); if (run.length >= 5) flush(); } else { flush(); units.push({ assets: [a], score: quality(a), long: 1 }); } }
-    else { flush(); const ms = moments(a, share(a, o.length === 'all', vis.length < 6), o.voices), top = Math.max(...ms.map(m => m.s)); let k = 0; for (const m of ms) units.push({ assets: [a], part: m, score: m.s + (m.s === top ? .45 : .1 - .1 * k++) + (m.talk ? .2 : 0), long: a.dur > 3 ? 1.35 : 1 }); }
+    else { flush(); const ms = moments(a, share(a, o.length === 'all', vis.length < 6), o.voices, span(o)), top = Math.max(...ms.map(m => m.s)); let k = 0; for (const m of ms) units.push({ assets: [a], part: m, score: m.s + (m.s === top ? .45 : .1 - .1 * k++) + (m.talk ? .2 : 0), long: a.dur > 3 ? 1.35 : 1 }); }
   } flush();
   const last = units.length > 2 ? units.slice(-Math.max(3, Math.ceil(units.length * .3))).reduce((a, b) => b.score + (!b.part ? .4 : 0) > a.score + (!a.part ? .4 : 0) ? b : a) : units[units.length - 1]; // the ending: a strong late one, a photo if possible
   // 2. Decide the length in bars and lay out the cuts, always on a beat.
@@ -82,7 +97,7 @@ export function autoFilm(media: Asset[], o: AutoOpts): Project {
     return { segs, slots, bodyBars };
   };
   // A video needs time to read and a sentence time to end, so they take over neighbouring slots. A photo is never just a blink.
-  const least = (u: Unit) => u.part ? Math.min(u.part.talk ? clamp(u.part.b - u.part.a, 2.4, 8) : 2.6, u.assets[0].dur * .9) : u.assets.length > 1 ? 2.1 : st.pace >= .95 ? 1.6 : 1.2;
+  const least = (u: Unit) => u.part ? Math.min(clamp(u.part.b - u.part.a, 2.6, span(o) + 2), u.assets[0].dur * .95) : u.assets.length > 1 ? 2.1 : st.pace >= .95 ? 1.6 : 1.2;
   const assign = (us: Unit[], sl: Slot[]) => { const out: { u: Unit; s: Slot }[] = []; let i = 0; for (const u of us) { if (i >= sl.length) break; let s = { ...sl[i++] }; const min = least(u); while (s.d * bar < min - .15 && i < sl.length && (!sl[i].turn || min - s.d * bar > 1)) { s.d += sl[i++].d; } out.push({ u, s }); } return { out, left: sl.length - i, over: us.length - out.length }; };
   const steps: number[] = [2]; for (let n = 4; n <= 720; n += 4) steps.push(n);
   let L = layout(4); if (want) { let best = 1e9; for (const n of steps) { const d = Math.abs(n * bar + outroSec - want); if (d < best) { best = d; L = layout(n); } } } else { const cap = o.length === 'all' ? 1800 : 140; for (const n of steps) { if (n > 4 && n * bar > cap) break; L = layout(n); if (!assign(units.length > 1 ? units.filter(u => u !== last) : units, L.slots).over) break; } }
@@ -95,10 +110,12 @@ export function autoFilm(media: Asset[], o: AutoOpts): Project {
   // 4. Build the clips. A transition is centred on its beat.
   const total = L.bodyBars * bar, clips: Clip[] = []; let lastMotion = '', carry = 0, special = 0, turnNo = Math.floor(rand() * 9); const tr: { id: string; d: number }[] = [];
   const seq: { u: Unit; t0: number; t1: number; e: number; turn: boolean }[] = pairs.map(({ u, s }) => ({ u, t0: s.t * bar, t1: (s.t + s.d) * bar, e: s.e, turn: s.turn })); seq.push({ u: last, t0: seq.length ? total + lead * bar : 0, t1: total + outroSec, e: .2, turn: true });
+  // Two parts of one video that would meet, because there is time to spare, become one running shot.
+  for (let i = 1; i < seq.length; i++) { const q = seq[i - 1], s = seq[i], x = q.u.part, y = s.u.part; if (!x || !y || q.u.assets[0].id !== s.u.assets[0].id) continue; const spare = Math.max(0, q.t1 - q.t0 - (x.b - x.a)) + Math.max(0, s.t1 - s.t0 - (y.b - y.a)); if (y.a - x.b > spare + 2.5) continue; q.u = { ...q.u, part: { a: x.a, b: y.b, s: Math.max(x.s, y.s), talk: x.talk || y.talk, loud: Math.max(x.loud, y.loud) } }; q.t1 = s.t1; seq.splice(i--, 1); }
   // Most joins are a plain cut on the beat or a soft dissolve. The one special transition of the style marks a new chapter: another day or place, or a turn in the music.
   seq.forEach((s, i) => {
     if (!i) { tr.push({ id: 'none', d: 0 }); return; } const q = seq[i - 1], A = q.u.assets[q.u.assets.length - 1], Z = s.u.assets[0], len = Math.min(s.t1 - s.t0, q.t1 - q.t0), gap = Math.abs(Z.taken - A.taken), alike = ham(A.hash, Z.hash) < 14, same = A.id === Z.id, chapter = gap > 5 * 3600e3, since = s.t0 - special, talk = !!(q.u.part?.talk || s.u.part?.talk); let id = 'dissolve', d: number;
-    if (i === seq.length - 1) d = clamp(beat * 2, .9, 1.4); else if (same) d = .5; else if (chapter && since > 14 || s.turn && since > 26) { id = st.turn[turnNo++ % st.turn.length]; d = clamp(beat * 2, .8, 1.2); special = s.t0; } else if (chapter || s.turn) d = clamp(beat * 2, .8, 1.2);
+    if (i === seq.length - 1) d = clamp(beat * 2, .9, 1.4); else if (same) { id = 'silk'; d = .8; } else if (chapter && since > 14 || s.turn && since > 26) { id = st.turn[turnNo++ % st.turn.length]; d = clamp(beat * 2, .8, 1.2); special = s.t0; } else if (chapter || s.turn) d = clamp(beat * 2, .8, 1.2);
     else if (s.e > .72) { d = clamp(beat * .8, .35, .6); if (!alike && rand() < st.cut) id = 'none'; } else { id = pick(st.soft); d = clamp(beat * 1.3, .55, 1); if (!alike && rand() < st.cut * .3) id = 'none'; }
     if (talk) d = Math.min(d, .6); d = Math.min(d, len * .4); tr.push({ id, d: id === 'none' ? 0 : d });
   });

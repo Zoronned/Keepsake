@@ -33,7 +33,7 @@ class Player {
   async play(from?: number, to?: number) {
     const p = get().p; if (!p || !p.clips.length || this.playing || this.starting || this.error) return; const end = duration(p); let t = from ?? this.t; if (t >= end - .05) t = 0; this.t = t; this.stopAt = to || 0; this.audio.ensure(); this.starting = true; const my = ++this.run; set({ playing: true });
     const ns = () => this.pool.needs(get().p!, get().assets, t); this.pool.prepare(ns(), true); const t0 = performance.now(); while (!this.pool.ready(ns()) && performance.now() - t0 < 1500) { await new Promise(r => setTimeout(r, 16)); if (my !== this.run) return; this.pool.prepare(ns(), true); }
-    const ok = await this.audio.start(p, get().assets, t, end); if (my !== this.run || !ok) { this.starting = false; return; } this.starting = false; this.playing = true; this.last = 0; this.hold = 0; this.slow = 0;
+    const A = get().assets, ok = await this.audio.start(p, A, t, end); if (my !== this.run || !ok) { this.starting = false; return; } this.starting = false; this.playing = true; this.last = 0; this.hold = 0; this.slow = 0; if (get().p !== p || get().assets !== A) this.replay(); // a song became ready, or something changed, while the sound was starting
   }
   pause() { this.run++; this.starting = false; if (this.playing || get().playing) { this.playing = false; this.audio.stop(); this.pool?.idle(); this.dirty = true; set({ playing: false, t: this.t }); } }
   toggle() { this.playing || this.starting ? this.pause() : this.play(); }
