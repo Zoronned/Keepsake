@@ -61,7 +61,7 @@ export interface Split { d: 'v' | 'h'; a: number; b: number; x: Node; y: Node }
 export type Node = Split | 0;
 export interface Free { x: number; y: number; w: number; h: number; r: number; print?: boolean }
 export interface Ink { c: string; w: number; k: 'pen' | 'marker' | 'glow' | 'erase'; p: number[] }
-export interface PhotoDoc { r: number; tpl?: string; root: Node; free?: Free[]; cells: string[]; gap: number; edge: number; round: number; box?: number[]; mask?: string; bg: { k: 'color' | 'grad' | 'blur'; c: string; c2?: string }; line?: string; ink?: Ink[] }
+export interface PhotoDoc { r: number; tpl?: string; root: Node; free?: Free[]; cells: string[]; gap: number; edge: number; round: number; box?: number[]; mask?: string; bg: { k: 'color' | 'grad' | 'blur'; c: string; c2?: string }; line?: string; ink?: Ink[]; /** A single photo as a layer of its own: how far it is moved, its size and its turn. Words and stickers do not follow it. */ pic?: { x: number; y: number; s: number; r: number } }
 
 export const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
 export const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v;

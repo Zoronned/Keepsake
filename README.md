@@ -28,13 +28,15 @@ Tap **Video**, choose photos and videos, pick a style, and tap **Make my film**.
 Tap **Photo**, then edit one photo, make a collage, or start from one of the 28 designs.
 
 - **Lines**: swipe across the picture to add a line, drag a line to move it, tap it and drag its ends to tilt it.
-- Hold a photo and drop it on another to swap them. Pinch to zoom.
+- **Look closer**: pinch when nothing is chosen. The whole picture gets larger on the screen, and nothing in it changes. Tap the button with the percentage to see all of it again.
+- **The photo as a layer**: tap the photo, then drag or pinch it. Words and stickers stay where they are. In a collage this moves the photo inside its place.
+- Hold a photo and drop it on another to swap them.
 - Tap a photo for **Light**, **Filters**, **Effects**, **Focus** and **Crop**.
 - **Stickers** come in groups: New Year, Ramadan, Eid, birthday, wedding, flowers, baby, family and more. They are quiet drawings and thin lettering made from shapes, so they stay sharp at any size.
 - **Emoji** have a page of their own with every regular emoji. They are the emoji of the device itself: an iPhone shows the iPhone's.
 - **Many things close together**: tap the small button with a number at the corner of the picture. Everything on the picture shows in a row with numbers. Tap one to choose it, then drag anywhere to move it. Tap it again for its settings.
 - **Fonts**: over 70, in English and Arabic, shown in your own words.
-- **Place** adds stickers with the place, date, time and weather, in 48 designs.
+- **Place** adds stickers with the place, date, time and weather, in 48 designs. Under **Font** and **Underline** each one can have any font and a line under it.
 
 ## Place and weather
 
