@@ -30,10 +30,11 @@ Tap **Photo**, then edit one photo, make a collage, or start from one of the 28 
 - **Lines**: swipe across the picture to add a line, drag a line to move it, tap it and drag its ends to tilt it.
 - Hold a photo and drop it on another to swap them. Pinch to zoom.
 - Tap a photo for **Light**, **Filters**, **Effects**, **Focus** and **Crop**.
-- **Stickers** come in groups: New Year, Ramadan, Eid, birthday, wedding, baby, family and more. They are drawn from shapes, so they stay sharp at any size.
+- **Stickers** come in groups: New Year, Ramadan, Eid, birthday, wedding, flowers, baby, family and more. They are quiet drawings and thin lettering made from shapes, so they stay sharp at any size.
+- **Emoji** have a page of their own with every regular emoji. They are the emoji of the device itself: an iPhone shows the iPhone's.
 - **Many things close together**: tap the small button with a number at the corner of the picture. Everything on the picture shows in a row with numbers. Tap one to choose it, then drag anywhere to move it. Tap it again for its settings.
 - **Fonts**: over 70, in English and Arabic, shown in your own words.
-- **Place** adds stickers with the place, date, time and weather.
+- **Place** adds stickers with the place, date, time and weather, in 48 designs.
 
 ## Place and weather
 
@@ -60,7 +61,7 @@ To use the place where a photo was taken on iPhone, tap **Options** in the photo
 
 ## Building
 
-`npm ci && npm run build` writes the app to `dist/`, which can be served from any HTTPS address, also from a folder such as `/keepsake/`. The emoji drawings in `src/data/emoji.json` come from Google Noto Emoji (Apache 2.0) through `tools/make_emoji.mjs`. `tests/small.mjs` measures sizes and needs real footage. The checks are in `tests/` and need your own sample photos and videos (`FIXTURES=/path/`).
+`npm ci && npm run build` writes the app to `dist/`, which can be served from any HTTPS address, also from a folder such as `/keepsake/`. `src/data/emoji.json` is only a list of emoji, written by `tools/make_emoji.mjs` from unicode-emoji-json (MIT). Their pictures come from the device. `tests/small.mjs` measures sizes and needs real footage. The checks are in `tests/` and need your own sample photos and videos (`FIXTURES=/path/`).
 
 ## Publishing
 

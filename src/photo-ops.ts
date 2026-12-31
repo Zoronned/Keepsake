@@ -1,4 +1,4 @@
-import { smallJpeg } from './engine/small'; import { readyFor } from './engine/art'; import { get, set, edit, addFiles, openProject, save, say, commit } from './store'; import { clamp, newClip, newText, uid, type Asset, type Clip, type Node, type Overlay, type PhotoDoc, type Project, type Split } from './model'; import { TEMPLATES, count, layoutFor, type Template } from './data/layouts'; import { areas, bounds, Desk } from './engine/photo'; import { pack, parse, STAMPS } from './engine/stamps'; import { country, near, type City } from './engine/where'; import { dropUrl, putBlob } from './engine/db'; import { player } from './engine/player';
+import { firstScale } from './engine/art'; import { smallJpeg } from './engine/small'; import { readyFor } from './engine/art'; import { get, set, edit, addFiles, openProject, save, say, commit } from './store'; import { clamp, newClip, newText, uid, type Asset, type Clip, type Node, type Overlay, type PhotoDoc, type Project, type Split } from './model'; import { TEMPLATES, count, layoutFor, type Template } from './data/layouts'; import { areas, bounds, Desk } from './engine/photo'; import { pack, parse, STAMPS } from './engine/stamps'; import { country, near, type City } from './engine/where'; import { dropUrl, putBlob } from './engine/db'; import { player } from './engine/player';
 
 export const doc = () => get().p!.photo!;
 export const patchDoc = (x: Partial<PhotoDoc>, live = false) => edit(p => ({ ...p, photo: { ...p.photo!, ...x } }), live);
@@ -35,7 +35,7 @@ export function place(a: Asset, cell = -1, own = false) {
 export function addLayer(a: Asset) { const o: Overlay = { id: uid(), kind: 'pip', asset: a.id, in: 0, speed: 1, vol: 0, shape: 'print', start: 0, dur: 10, x: .5, y: .5, scale: 1, rot: -4, opacity: 1 }; put(o); }
 const put = (o: Overlay) => { edit(p => ({ ...p, overlays: [...p.overlays, o] })); set({ sel: { t: 'overlay', id: o.id } }); };
 export const addWords = (x: object) => put({ ...newText({ size: .12, look: 'shadow', animIn: 'none', animOut: 'none', ...x }), start: 0, dur: 10 } as Overlay);
-export const addGlyph = (glyph: string) => put({ id: uid(), kind: 'sticker', glyph, loop: 'none', start: 0, dur: 10, x: .5, y: .5, scale: 1, rot: 0, opacity: 1 });
+export const addGlyph = (glyph: string) => put({ id: uid(), kind: 'sticker', glyph, loop: 'none', start: 0, dur: 10, x: .5, y: .5, scale: firstScale(glyph), rot: 0, opacity: 1 });
 export const patchPhotos = (ids: string[], x: Partial<Clip>, live = false) => edit(p => ({ ...p, clips: p.clips.map(c => ids.includes(c.id) ? { ...c, ...x } : c) }), live);
 export function swap(i: number, j: number) { change(d => { const c = d.cells.slice(); [c[i], c[j]] = [c[j], c[i]]; return { ...d, cells: c }; }); }
 export function takeOut(id: string) { edit(p => ({ ...p, clips: p.clips.filter(c => c.id !== id), photo: { ...p.photo!, cells: p.photo!.cells.map(c => c === id ? '' : c) } })); set({ sel: null }); }
