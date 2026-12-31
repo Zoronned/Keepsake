@@ -43,6 +43,7 @@ To use the place where a photo was taken on iPhone, tap **Options** in the photo
 
 ## Good to know
 
+- **Small files, same look**: before saving, the app tries a few sizes on parts of your film and keeps the smallest one that looks the same. On iPhone, iPad and Mac it uses HEVC, the format the camera uses. Turn on **For older devices too** if someone cannot play it. Pictures are saved the same way as JPG; **Exact copy** makes a much larger PNG.
 - Work in progress lives only inside the app on that device. Deleting the app deletes it, so save finished videos and pictures to Photos.
 - **Updates**: open Keepsake while online. It shows how far the download is, then asks to update now or later. **Update now** restarts the app and returns to the same film or picture. **Later** keeps working, and the new version starts the next time the app is opened. Settings shows the version and has **Check for updates**. Work in progress stays.
 - **Automatic films**: the app looks for sharp, steady, lively parts of each video and listens for speech, so sentences stay whole and dull parts stay out. Most joins are soft dissolves or plain cuts. All of it happens on the device.
@@ -59,7 +60,7 @@ To use the place where a photo was taken on iPhone, tap **Options** in the photo
 
 ## Building
 
-`npm ci && npm run build` writes the app to `dist/`, which can be served from any HTTPS address, also from a folder such as `/keepsake/`. The emoji drawings in `src/data/emoji.json` come from Google Noto Emoji (Apache 2.0) through `tools/make_emoji.mjs`. The checks are in `tests/` and need your own sample photos and videos (`FIXTURES=/path/`).
+`npm ci && npm run build` writes the app to `dist/`, which can be served from any HTTPS address, also from a folder such as `/keepsake/`. The emoji drawings in `src/data/emoji.json` come from Google Noto Emoji (Apache 2.0) through `tools/make_emoji.mjs`. `tests/small.mjs` measures sizes and needs real footage. The checks are in `tests/` and need your own sample photos and videos (`FIXTURES=/path/`).
 
 ## Publishing
 

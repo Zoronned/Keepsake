@@ -8,7 +8,7 @@ import { duration, type Asset, type Project } from './model';
 
 export interface Job { id: string; name: string; p: number; state: 'wait' | 'run' | 'done' | 'error'; msg?: string; asset?: string }
 export type Sel = { t: 'clip' | 'overlay' | 'audio' | 'trans'; id: string } | null;
-export interface Prefs { owner: string; note: string; gift: boolean; seenEditor: boolean; quality: string; fps: number }
+export interface Prefs { owner: string; note: string; gift: boolean; seenEditor: boolean; quality: string; fps: number; /** Save films so that old devices can play them too. Empty: the app decides. */ plain?: boolean }
 interface S {
   ready: boolean; screen: 'home' | 'create' | 'watch' | 'edit' | 'photos' | 'photo'; projects: Project[]; assets: Record<string, Asset>; p: Project | null; sel: Sel; past: Project[]; future: Project[]; jobs: Job[]; sheet: string | null; toast: { msg: string; bad?: boolean; at: number } | null; t: number; playing: boolean; prefs: Prefs; tray: string[]; /** The film that is being made again. */ redo: Project | null; saveFailed: boolean;
 }
